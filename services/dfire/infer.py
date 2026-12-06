@@ -1,4 +1,4 @@
-"""Infer visible photo signals from the recommended merged image checkpoint.
+"""Infer visible photo signals from the newest merged image checkpoint.
 
 This model detects visual cues only. It does not identify waste or prove a fire's cause.
 """
@@ -48,7 +48,7 @@ def main():
         "smoke_probability": round(float(probabilities[0]), 4),
         "fire_probability": round(float(probabilities[1]), 4),
         "waste_pile_probability": round(float(probabilities[2]), 4),
-        "model": "image-merged-v1-partial",
+        "model": "image-merged-v1-pseudo",
         "scope": "visible_smoke_fire_waste_pile_only",
     }))
 
