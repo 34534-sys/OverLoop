@@ -53,7 +53,7 @@ COPY --from=vision /src/target/release/ecocycle-vision /app/bin/vision
 COPY --chown=node:node --from=web /app/.next/standalone /app/web
 COPY deploy/start.sh /app/start.sh
 COPY services/thai-ai/sentinel_change.py /app/sentinel_change.py
-COPY services/dfire/dfire_image.onnx /app/dfire_image.onnx
+COPY services/dfire/image_merged.onnx /app/image_merged.onnx
 COPY services/dfire/infer.py /app/dfire_infer.py
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \

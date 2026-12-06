@@ -13,7 +13,7 @@ import (
 	"ecocycle/api/internal/httpx"
 )
 
-// fireSmoke runs the separately trained D-Fire visual model. It never makes a
+// fireSmoke runs the recommended merged visual model. It never makes a
 // claim about the source of a fire or an electronic-waste case outcome.
 func (s *Server) fireSmoke(w http.ResponseWriter, r *http.Request) error {
 	if !s.dfireRL.Allow(clientIP(r, s.TrustedProxyHops)) {
@@ -51,12 +51,13 @@ func (s *Server) fireSmoke(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Err(http.StatusServiceUnavailable, "fire_smoke_unavailable", "โมเดลตรวจควันและไฟยังไม่พร้อมใช้งาน")
 	}
 	var result struct {
-		SmokeProbability float64 `json:"smoke_probability"`
-		FireProbability  float64 `json:"fire_probability"`
-		Model            string  `json:"model"`
-		Scope            string  `json:"scope"`
+		SmokeProbability     float64 `json:"smoke_probability"`
+		FireProbability      float64 `json:"fire_probability"`
+		WastePileProbability float64 `json:"waste_pile_probability"`
+		Model                string  `json:"model"`
+		Scope                string  `json:"scope"`
 	}
-	if json.Unmarshal(output.Bytes(), &result) != nil || result.Model != "dfire-v1" {
+	if json.Unmarshal(output.Bytes(), &result) != nil || result.Model != "image-merged-v1-partial" {
 		return httpx.Err(http.StatusServiceUnavailable, "fire_smoke_unavailable", "ผลวิเคราะห์ภาพไม่ถูกต้อง")
 	}
 	httpx.JSON(w, http.StatusOK, result)

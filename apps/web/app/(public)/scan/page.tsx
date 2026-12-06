@@ -15,7 +15,7 @@ export default function ScanPage() {
       <PageHeader step={1} back="/" kicker="ขั้นที่ 1 · ส่งได้ไหม" title="ถ่ายรูป แล้วให้ AI ช่วยประเมิน"
         description="เลือกประเภทอุปกรณ์ก่อนถ่ายรูป แล้วดูสภาพ ความเสี่ยง และแต้มโดยประมาณ" />
       <ScanFlow />
-      <p className="text-sm"><Link href="/fire-smoke" className="text-emerald-800 underline">ตรวจควันและไฟในภาพด้วยโมเดล D-Fire</Link></p>
+      <p className="text-sm"><Link href="/fire-smoke" className="text-emerald-800 underline">ตรวจควัน ไฟ และกองขยะในภาพด้วยโมเดลล่าสุด</Link></p>
     </div>
   );
 }

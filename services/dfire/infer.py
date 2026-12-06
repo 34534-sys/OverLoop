@@ -1,4 +1,4 @@
-"""Infer visible smoke and fire from an image on stdin using the D-Fire checkpoint.
+"""Infer visible photo signals from the recommended merged image checkpoint.
 
 This model detects visual cues only. It does not identify waste or prove a fire's cause.
 """
@@ -40,15 +40,16 @@ def main():
     options = ort.SessionOptions()
     options.intra_op_num_threads = 1
     options.inter_op_num_threads = 1
-    model_path = os.environ.get("DFIRE_MODEL_PATH", "/app/dfire_image.onnx")
+    model_path = os.environ.get("DFIRE_MODEL_PATH", "/app/image_merged.onnx")
     session = ort.InferenceSession(model_path, options, providers=["CPUExecutionProvider"])
     logits = session.run(None, {"image": prepare(raw)})[0][0]
     probabilities = 1 / (1 + np.exp(-np.asarray(logits, dtype=np.float64)))
     print(json.dumps({
         "smoke_probability": round(float(probabilities[0]), 4),
         "fire_probability": round(float(probabilities[1]), 4),
-        "model": "dfire-v1",
-        "scope": "visible_smoke_fire_only",
+        "waste_pile_probability": round(float(probabilities[2]), 4),
+        "model": "image-merged-v1-partial",
+        "scope": "visible_smoke_fire_waste_pile_only",
     }))
 
 

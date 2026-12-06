@@ -6,6 +6,7 @@ import { api } from "@/lib/client-api";
 type Result = {
   smoke_probability: number;
   fire_probability: number;
+  waste_pile_probability: number;
   model: string;
   scope: string;
 };
@@ -50,8 +51,9 @@ export function FireSmokeCheck() {
       {result && <div role="status" className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-800">
         <p>พบสัญญาณควัน: {(result.smoke_probability * 100).toFixed(1)}%</p>
         <p>พบสัญญาณไฟ: {(result.fire_probability * 100).toFixed(1)}%</p>
+        <p>พบกองขยะ: {(result.waste_pile_probability * 100).toFixed(1)}%</p>
       </div>}
-      <p className="text-xs text-slate-600">ผลนี้ประเมินจากภาพเท่านั้น ไม่ระบุสาเหตุของควันหรือไฟ และไม่ยืนยันว่ามีการเผาขยะ</p>
+      <p className="text-xs text-slate-600">ผลนี้ประเมินจากภาพเท่านั้น ไม่ระบุสาเหตุของควันหรือไฟ ไม่ยืนยันว่ามีการเผาขยะ และไม่ใช่ผลสรุปคดี</p>
     </div>
   );
 }
