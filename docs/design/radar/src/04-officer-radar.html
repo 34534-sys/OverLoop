@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>เรดาร์เจ้าหน้าที่</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  body { padding: 40px; width: 1520px; background: #dfe3e7; }
+  .app { width: 1440px; height: 940px; background: var(--d-bg); color: var(--d-text); border-radius: 16px; overflow: hidden; display: flex; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .side { width: 232px; flex: none; background: #0f181e; border-right: 1px solid var(--d-line); padding: 18px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 0 8px 18px; }
+  .brand strong { display: block; font-size: 17px; line-height: 1.1; }
+  .brand span { font-size: 12px; color: var(--d-muted); }
+  .side a { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 12px; border-radius: 10px; color: var(--d-muted); text-decoration: none; font-weight: 500; }
+  .side a.on { background: var(--d-panel2); color: var(--d-text); font-weight: 600; box-shadow: inset 3px 0 0 var(--d-ember); }
+  .side .cnt { margin-left: auto; font-size: 13px; background: #2a1a12; color: var(--d-ember); border-radius: 999px; padding: 0 8px; font-weight: 600; }
+  .who { margin-top: auto; padding: 12px; border-radius: 12px; background: var(--d-panel); font-size: 14px; color: var(--d-muted); }
+  .who strong { color: var(--d-text); display: block; }
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+  .topbar { display: flex; align-items: center; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--d-line); }
+  .topbar h1 { font-size: 22px; }
+  .topbar .sub { color: var(--d-muted); font-size: 14px; }
+  .kpis { margin-left: auto; display: flex; gap: 10px; }
+  .kpi { background: var(--d-panel); border: 1px solid var(--d-line); border-radius: 12px; padding: 6px 14px; font-size: 13px; color: var(--d-muted); }
+  .kpi b { display: block; font-size: 20px; color: var(--d-text); line-height: 1.2; }
+  .split { flex: 1; display: grid; grid-template-columns: 560px 1fr; min-height: 0; }
+  .list { border-right: 1px solid var(--d-line); display: flex; flex-direction: column; min-height: 0; }
+  .tabs { display: flex; gap: 6px; padding: 14px 18px 10px; }
+  .tabs a { padding: 8px 12px; border-radius: 10px; font-size: 14px; color: var(--d-muted); text-decoration: none; font-weight: 600; border: 1px solid var(--d-line); }
+  .tabs a.on { background: var(--d-text); color: var(--d-bg); border-color: var(--d-text); }
+  .rows { padding: 4px 12px 12px; display: flex; flex-direction: column; gap: 8px; overflow: hidden; }
+  .row { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: start; padding: 14px; border-radius: 14px; background: var(--d-panel); border: 1px solid var(--d-line); }
+  .row.sel { border-color: var(--d-ember); background: #1c1915; }
+  .ring { width: 56px; height: 56px; position: relative; }
+  .ring b { position: absolute; inset: 0; display: grid; place-items: center; font-size: 19px; font-weight: 700; }
+  .row h2 { font-size: 16px; line-height: 1.35; }
+  .row .meta { font-size: 13px; color: var(--d-muted); margin-top: 2px; }
+  .why { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+  .why span { font-size: 13px; padding: 2px 8px; border-radius: 8px; background: var(--d-panel2); color: #cfdbe2; }
+  .why span.hot { background: #3a2216; color: #ffb48a; }
+  .act { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+  .b { min-height: 40px; padding: 0 14px; border-radius: 10px; font: inherit; font-size: 14px; font-weight: 600; border: 0; display: inline-flex; align-items: center; }
+  .b-ember { background: var(--d-ember); color: #1b0d05; }
+  .b-ghost { background: transparent; color: var(--d-teal); border: 1px solid #2c4a52; }
+  .case { font-family: "IBM Plex Mono", monospace; font-size: 13px; color: var(--d-amber); }
+  .map { position: relative; background: #0d161c; }
+  .lg { position: absolute; left: 18px; bottom: 18px; display: flex; gap: 14px; background: rgba(18,28,35,.92); border: 1px solid var(--d-line); border-radius: 12px; padding: 10px 14px; font-size: 13px; color: var(--d-muted); }
+  .lg i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .layers { position: absolute; right: 18px; top: 18px; background: rgba(18,28,35,.92); border: 1px solid var(--d-line); border-radius: 12px; padding: 12px 14px; font-size: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .layers b { font-size: 13px; color: var(--d-muted); font-weight: 600; }
+  .layers span { display: flex; gap: 8px; align-items: center; }
+  .layers i { width: 18px; height: 18px; border-radius: 5px; border: 2px solid var(--d-teal); background: var(--d-teal); display: inline-block; }
+  .layers i.off { background: transparent; }
+</style>
+</head>
+<body>
+<p class="sheet-title" style="color:#3a4752"><b>4</b>เรดาร์เจ้าหน้าที่ · ห้องควบคุมโทนมืด · เห็นเฉพาะจังหวัดของตัวเอง</p>
+<div class="app">
+  <nav class="side" aria-label="เมนูงาน">
+    <div class="brand"><svg width="32" height="32" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#18252e"/><circle cx="18" cy="18" r="10" fill="none" stroke="#5fc3c9" stroke-width="2" opacity=".5"/><circle cx="18" cy="18" r="5" fill="none" stroke="#5fc3c9" stroke-width="2"/><path d="M18 18 L28 10" stroke="#5fc3c9" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="13" r="3" fill="#ff8a4c"/></svg><div><strong>Over-Loop</strong><span>สำหรับเจ้าหน้าที่</span></div></div>
+    <a class="on" href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l6-6"/></svg>เรดาร์</a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>เคสของฉัน<span class="cnt">4</span></a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg>เรื่องแจ้งใหม่<span class="cnt">7</span></a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 21V9l6-4v4l6-4v4l6-4v16z"/></svg>ทะเบียนโรงงาน</a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l3 3v3h-7"/></svg>ล็อตขยะอันตราย</a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>รายงาน</a>
+    <div class="who"><strong>[ชื่อเจ้าหน้าที่]</strong>สำนักงานอุตสาหกรรม<br>จังหวัดฉะเชิงเทรา</div>
+  </nav>
+  <div class="main">
+    <div class="topbar">
+      <div><h1>ควรตรวจก่อน</h1><p class="sub">จังหวัดฉะเชิงเทรา · ข้อมูล 90 วัน · อัปเดตจากดาวเทียมเมื่อ 40 นาทีที่แล้ว</p></div>
+      <div class="kpis"><span class="kpi"><b>[N]</b>เป้าหมายเสี่ยงสูง</span><span class="kpi"><b>[N]</b>เคสเปิดอยู่</span><span class="kpi"><b>[N]</b>เรื่องใหม่วันนี้</span></div>
+    </div>
+    <div class="split">
+      <section class="list" aria-label="รายการเป้าหมาย">
+        <div class="tabs"><a class="on" href="#">ทั้งหมด</a><a href="#">โรงงานจดทะเบียน</a><a href="#">จุดไม่มีทะเบียน</a><a href="#">มีเคสแล้ว</a></div>
+        <div class="rows">
+          <article class="row sel">
+            <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a3640" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="#ff8a4c" stroke-width="6" stroke-dasharray="130 151" transform="rotate(-90 28 28)" stroke-linecap="round"/></svg><b>86</b></div>
+            <div><h2>จุดไม่มีทะเบียน · ต.เกาะขนุน</h2><p class="meta">อ.พนมสารคาม · ไม่มีโรงงานจดทะเบียนในรัศมี 1 กม.</p>
+              <div class="why"><span class="hot">ไฟ 3 คืน ใน 30 วัน</span><span>ประชาชนแจ้ง 2 เรื่อง</span><span>ค่าฝุ่นพุ่งตอนกลางคืน</span></div></div>
+            <div class="act"><button class="b b-ember">เปิดเคส</button><span class="meta" style="font-size:12px;color:var(--d-muted)">ล่าสุด 2 ชม.</span></div>
+          </article>
+          <article class="row">
+            <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a3640" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="#ff8a4c" stroke-width="6" stroke-dasharray="108 151" transform="rotate(-90 28 28)" stroke-linecap="round"/></svg><b>71</b></div>
+            <div><h2>โรงงานตัวอย่าง ก · ลำดับ 105 คัดแยก</h2><p class="meta">อ.บางคล้า · ใบอนุญาต: ไม่รับขยะอันตราย</p>
+              <div class="why"><span class="hot">รับล็อตขยะอันตราย 2 ล็อต</span><span>น้ำหนักหาย 18%</span><span>ไฟ 1 คืน ห่าง 380 ม.</span></div></div>
+            <div class="act"><span class="case">CS-4H7Q</span><button class="b b-ghost">ดูเคส</button></div>
+          </article>
+          <article class="row">
+            <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a3640" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="#f2b84b" stroke-width="6" stroke-dasharray="80 151" transform="rotate(-90 28 28)" stroke-linecap="round"/></svg><b>53</b></div>
+            <div><h2>โรงงานตัวอย่าง ข · ลำดับ 106 รีไซเคิล</h2><p class="meta">อ.บางปะกง</p>
+              <div class="why"><span>ล็อตค้างระหว่างขนส่ง 9 วัน</span><span>เอกสารกำกับไม่ตรงทะเบียน</span></div></div>
+            <div class="act"><button class="b b-ember">เปิดเคส</button></div>
+          </article>
+          <article class="row">
+            <div class="ring"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="24" fill="none" stroke="#2a3640" stroke-width="6"/><circle cx="28" cy="28" r="24" fill="none" stroke="#f2b84b" stroke-width="6" stroke-dasharray="58 151" transform="rotate(-90 28 28)" stroke-linecap="round"/></svg><b>38</b></div>
+            <div><h2>จุดไม่มีทะเบียน · ต.ท่าถ่าน</h2><p class="meta">อ.พนมสารคาม · ตรวจแล้วไม่พบ เมื่อ 20 วันก่อน</p>
+              <div class="why"><span>ภาพดาวเทียม: ดินถูกเปิดใหม่</span><span>ประชาชนแจ้ง 1 เรื่อง</span></div></div>
+            <div class="act"><button class="b b-ember">เปิดเคส</button></div>
+          </article>
+        </div>
+      </section>
+      <section class="map" aria-label="แผนที่">
+        <svg width="648" height="860" viewBox="0 0 648 860" aria-hidden="true">
+          <rect width="648" height="860" fill="#0d161c"/>
+          <path d="M0 650 C120 610 240 700 380 660 S560 590 648 620 L648 860 L0 860Z" fill="#0f2229"/>
+          <path d="M-20 170 C120 210 220 120 350 160 S560 280 680 230" fill="none" stroke="#163640" stroke-width="10"/>
+          <g stroke="#1d2c35" stroke-width="5" fill="none"><path d="M0 420 L648 390"/><path d="M150 0 L210 860"/><path d="M470 0 L510 860"/><path d="M300 860 L640 90"/></g>
+          <g font-family="IBM Plex Sans Thai" font-size="13" fill="#5f7380"><text x="40" y="110">พนมสารคาม</text><text x="420" y="300">สนามชัยเขต</text><text x="60" y="760">บางคล้า</text><text x="420" y="780">บางปะกง</text></g>
+          <circle cx="330" cy="250" r="64" fill="#ff8a4c" opacity=".08"/><circle cx="330" cy="250" r="38" fill="#ff8a4c" opacity=".14"/>
+          <circle cx="330" cy="250" r="12" fill="#ff8a4c" stroke="#0d161c" stroke-width="3"/>
+          <circle cx="330" cy="250" r="22" fill="none" stroke="#ff8a4c" stroke-width="2"/>
+          <rect x="110" y="682" width="20" height="20" rx="4" fill="#ff8a4c" stroke="#0d161c" stroke-width="3"/>
+          <rect x="442" y="700" width="18" height="18" rx="4" fill="#f2b84b" stroke="#0d161c" stroke-width="3"/>
+          <circle cx="190" cy="330" r="9" fill="#f2b84b" stroke="#0d161c" stroke-width="3"/>
+          <g fill="#5fc3c9" opacity=".55"><rect x="250" y="470" width="9" height="9" rx="2"/><rect x="520" y="430" width="9" height="9" rx="2"/><rect x="380" y="560" width="9" height="9" rx="2"/><rect x="90" y="520" width="9" height="9" rx="2"/><rect x="560" y="300" width="9" height="9" rx="2"/></g>
+        </svg>
+        <span class="sample" style="position:absolute;left:18px;top:18px;background:#2a3640">ข้อมูลตัวอย่าง</span>
+        <div class="layers"><b>ชั้นข้อมูล</b><span><i></i>จุดความร้อน</span><span><i></i>เรื่องจากประชาชน</span><span><i></i>โรงงานจดทะเบียน</span><span><i class="off"></i>สถานีวัดฝุ่น + ทิศลม</span><span><i class="off"></i>ภาพดาวเทียม</span></div>
+        <div class="lg"><span><i style="background:#ff8a4c"></i>คะแนน ≥ 70</span><span><i style="background:#f2b84b"></i>40–69</span><span><i style="background:#5fc3c9;border-radius:3px"></i>โรงงานจดทะเบียน</span><span>■ โรงงาน ● จุดไม่มีทะเบียน</span></div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>

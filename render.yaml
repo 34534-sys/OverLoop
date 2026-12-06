@@ -1,0 +1,57 @@
+# Render Blueprint — Over-Loop as ONE web service (website + Go API + Rust AI in one container),
+# database and login on Supabase. Deploy: Render Dashboard → New → Blueprint → this repo.
+# Values marked sync:false are asked for once in the dashboard (see docs/DEPLOY.md).
+
+services:
+  - type: web
+    name: e-loop
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    region: singapore
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      # --- API ---
+      - key: AUTH_MODE
+        value: supabase
+      - key: SEED_DEMO
+        value: "false"
+      - key: TRUSTED_PROXY_HOPS # Render's proxy appends the client IP to X-Forwarded-For
+        value: "1"
+      - key: DATABASE_URL # Supabase → Connect → Session pooler URI + ?sslmode=require
+        sync: false
+      - key: SUPABASE_URL # https://<project-ref>.supabase.co
+        sync: false
+      - key: ADMIN_EMAILS # comma-separated; these emails become admins on first sign-in
+        sync: false
+      - key: CORS_ORIGINS # the site URL, e.g. https://e-loop.onrender.com
+        sync: false
+      - key: SESSION_SECRET # unused in supabase mode, set anyway
+        generateValue: true
+      - key: VISION_TOKEN # shared secret between API and AI inside the container
+        generateValue: true
+      # --- AI ---
+      - key: VISION_PROVIDER # pathumma = Pathumma first, Gemini as backup; gemini = Gemini only
+        value: pathumma
+      - key: PATHUMMA_API_KEY # AI for Thai key (NECTEC Pathumma): photo checks and chat
+        sync: false
+      - key: GEMINI_API_KEY # backup AI; without any key, photo checks return 503 (never a fabricated result) and chat answers from the guide
+        sync: false
+      - key: FIRMS_MAP_KEY # free NASA FIRMS key: satellite fire hotspots for the radar (off when empty)
+        sync: false
+      - key: SENTINEL_AUTO # bounded daily Sentinel-2 checks of recent radar cells
+        value: "true"
+      - key: MODEL_SCORES_TOKEN # shared secret for the offline multimodal scorer; empty = endpoint off
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-flash-latest
+      # --- website (NEXT_PUBLIC_* are baked in at build time) ---
+      - key: NEXT_PUBLIC_SUPABASE_URL # same as SUPABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SUPABASE_ANON_KEY # Supabase → Project Settings → API keys (anon / publishable)
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL # https://e-loop.onrender.com or your domain (sitemap, canonical)
+        sync: false
+      - key: NEXT_PUBLIC_LINE_LOGIN # 1 = show "เข้าสู่ระบบด้วย LINE" (after setting up the LINE provider in Supabase)
+        value: "0"

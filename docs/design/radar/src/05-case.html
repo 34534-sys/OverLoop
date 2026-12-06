@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>รายละเอียดเคส</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  body { padding: 40px; width: 1520px; background: #dfe3e7; }
+  .app { width: 1440px; background: var(--d-bg); color: var(--d-text); border-radius: 16px; overflow: hidden; box-shadow: 0 18px 40px rgba(0,0,0,.25); }
+  .head { display: flex; align-items: center; gap: 14px; padding: 16px 24px; border-bottom: 1px solid var(--d-line); }
+  .back { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; border: 1px solid var(--d-line); }
+  .head h1 { font-size: 22px; }
+  .code { font-family: "IBM Plex Mono", monospace; color: var(--d-amber); font-size: 15px; }
+  .st { margin-left: 6px; padding: 4px 12px; border-radius: 999px; background: #3a2c10; color: var(--d-amber); font-size: 14px; font-weight: 600; }
+  .head .right { margin-left: auto; display: flex; gap: 8px; }
+  .b { min-height: 44px; padding: 0 16px; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; border: 0; display: inline-flex; align-items: center; gap: 8px; }
+  .b-ghost { background: transparent; color: var(--d-teal); border: 1px solid #2c4a52; }
+  .grid { display: grid; grid-template-columns: 1fr 440px; gap: 20px; padding: 20px 24px 24px; }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .card { background: var(--d-panel); border: 1px solid var(--d-line); border-radius: 16px; padding: 18px; }
+  .card h2 { font-size: 17px; margin-bottom: 12px; }
+  .score { display: flex; gap: 20px; align-items: center; }
+  .big { font-size: 56px; font-weight: 700; line-height: 1; color: var(--d-ember); }
+  .score p { color: var(--d-muted); font-size: 14px; }
+  .reasons { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
+  .rs { display: grid; grid-template-columns: 200px 1fr 40px; gap: 14px; align-items: center; font-size: 15px; }
+  .rs .lab { color: #cfdbe2; font-weight: 600; }
+  .rs .txt { color: var(--d-muted); font-size: 14px; grid-column: 2 / 4; margin-top: -8px; }
+  .track { height: 10px; border-radius: 5px; background: #22303a; overflow: hidden; }
+  .track i { display: block; height: 100%; background: var(--d-ember); border-radius: 5px; }
+  .rs .pt { text-align: right; font-weight: 700; }
+  ol.tl { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  ol.tl li { display: grid; grid-template-columns: 110px 28px 1fr; gap: 10px; }
+  .when { font-size: 13px; color: var(--d-muted); text-align: right; padding-top: 2px; }
+  .mk { display: flex; flex-direction: column; align-items: center; }
+  .mk b { width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; }
+  .mk i { width: 2px; flex: 1; background: var(--d-line); min-height: 26px; }
+  .ev { padding-bottom: 14px; font-size: 15px; }
+  .ev small { display: block; color: var(--d-muted); font-size: 13px; }
+  .ev .src { display: block; font-size: 12px; color: var(--d-teal); }
+  .photos { display: flex; gap: 8px; margin-top: 6px; }
+  .photos span { width: 88px; height: 64px; border-radius: 8px; background: linear-gradient(160deg,#4d5257,#1f2326); }
+  .fac dl { margin: 0; display: grid; grid-template-columns: 130px 1fr; gap: 8px 12px; font-size: 15px; }
+  .fac dt { color: var(--d-muted); }
+  .fac dd { margin: 0; }
+  .warn { color: #ffb48a; font-weight: 600; }
+  .mini { height: 190px; border-radius: 12px; overflow: hidden; margin-bottom: 14px; }
+  .actions { display: flex; flex-direction: column; gap: 10px; }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .big-b { min-height: 56px; border-radius: 12px; font: inherit; font-weight: 700; font-size: 16px; border: 0; }
+  .found { background: var(--d-ember); color: #1b0d05; }
+  .nf { background: var(--d-panel2); color: var(--d-text); border: 1px solid #34454f; }
+  label { font-size: 14px; color: var(--d-muted); font-weight: 600; }
+  .ta { min-height: 90px; border-radius: 12px; border: 1px solid #34454f; background: #0e171d; padding: 12px; color: var(--d-muted); font-size: 15px; }
+  .attach { display: flex; gap: 8px; align-items: center; color: var(--d-teal); font-weight: 600; font-size: 15px; }
+  .chain { display: flex; gap: 10px; align-items: center; background: #10261c; color: var(--d-ok); border-radius: 12px; padding: 10px 12px; font-size: 14px; font-weight: 600; }
+  .hist { display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+  .hist div { display: flex; justify-content: space-between; gap: 10px; color: var(--d-muted); }
+  .hist b { color: var(--d-text); font-weight: 600; }
+  .hash { font-family: "IBM Plex Mono", monospace; font-size: 12px; color: #6f8593; }
+</style>
+</head>
+<body>
+<p class="sheet-title" style="color:#3a4752"><b>5</b>รายละเอียดเคส · เหตุผลของคะแนน · หลักฐานเรียงตามเวลา · บันทึกผลตรวจ</p>
+<div class="app">
+  <div class="head">
+    <a class="back" href="#" aria-label="กลับไปเรดาร์"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#e7eef2" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <div><h1>โรงงานตัวอย่าง ก · ลำดับ 105</h1><span class="code">CS-4H7Q</span><span class="st">กำลังลงตรวจ</span></div>
+    <div class="right"><button class="b b-ghost"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M7 14h10v7H7z"/></svg>พิมพ์หลักฐาน A4</button></div>
+  </div>
+  <div class="grid">
+    <div class="col">
+      <section class="card">
+        <div class="score"><span class="big">71</span><div><h2 style="margin:0">ทำไมจุดนี้อยู่ในรายการ</h2><p>คะแนนใช้จัดลำดับการตรวจเท่านั้น ไม่ใช่คำตัดสิน · คิดจากหลักฐาน 90 วัน</p></div><span class="sample" style="margin-left:auto;background:#2a3640">ข้อมูลตัวอย่าง</span></div>
+        <div class="reasons">
+          <div class="rs"><span class="lab">ใบอนุญาตไม่ตรงกับขยะที่รับ</span><span class="track"><i style="width:82%"></i></span><span class="pt">30</span><span class="txt">ใบอนุญาตลำดับ 105 "คัดแยกวัสดุที่ไม่เป็นของเสียอันตราย" แต่รับล็อตแบตเตอรี่ 2 ล็อต</span></div>
+          <div class="rs"><span class="lab">น้ำหนักหายระหว่างทาง</span><span class="track"><i style="width:60%"></i></span><span class="pt">22</span><span class="txt">ล็อต WT-6V7WXP: ปิดล็อต 412 kg → รับเข้า 338 kg (หาย 18%)</span></div>
+          <div class="rs"><span class="lab">จุดความร้อนจากดาวเทียม</span><span class="track"><i style="width:38%"></i></span><span class="pt">12</span><span class="txt">พบจุดความร้อน 1 วัน ใน 90 วัน (กลางคืน 1 วัน) ใกล้สุด 380 ม.</span></div>
+          <div class="rs"><span class="lab">ประชาชนแจ้งเหตุ</span><span class="track"><i style="width:22%"></i></span><span class="pt">7</span><span class="txt">1 ครั้ง: ได้กลิ่นพลาสติกไหม้ตอนดึก (AI ดูรูปแล้ว: เห็นควัน)</span></div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>หลักฐานเรียงตามเวลา</h2>
+        <ol class="tl">
+          <li><span class="when">2 ธ.ค. 23:40</span><span class="mk"><b style="background:#ff8a4c"></b><i></i></span><div class="ev">ดาวเทียมพบจุดความร้อนตอนกลางคืน ห่าง 380 ม.<small>ความมั่นใจสูง · FRP 4.2 MW</small><span class="src">NASA FIRMS · VIIRS</span></div></li>
+          <li><span class="when">2 ธ.ค. 23:55</span><span class="mk"><b style="background:#f2b84b"></b><i></i></span><div class="ev">ประชาชนแจ้ง RP-7K3P-Q9 · ได้กลิ่นพลาสติกไหม้<small>ผู้แจ้งไม่เปิดเผยชื่อ · ตำแหน่งแม่นยำ ~15 ม.</small><div class="photos"><span></span><span></span></div></div></li>
+          <li><span class="when">28 พ.ย.</span><span class="mk"><b style="background:#ff8a4c"></b><i></i></span><div class="ev">รับล็อต WT-6V7WXP น้ำหนักหาย 18%<small>ผู้ขนส่ง: บริษัทขนส่งตัวอย่าง · ทะเบียนรถ [ทะเบียน]</small><span class="src">ห่วงโซ่ Over-Loop</span></div></li>
+          <li><span class="when">21 พ.ย.</span><span class="mk"><b style="background:#ff8a4c"></b></span><div class="ev">รับล็อตขยะอันตราย (แบตเตอรี่) ทั้งที่ใบอนุญาตไม่ครอบคลุม<span class="src">ทะเบียน กรอ. + ห่วงโซ่ Over-Loop</span></div></li>
+        </ol>
+      </section>
+    </div>
+    <div class="col">
+      <section class="card fac">
+        <div class="mini"><svg width="100%" height="190" viewBox="0 0 400 190" preserveAspectRatio="none" aria-hidden="true"><rect width="400" height="190" fill="#0d161c"/><path d="M0 130 L400 110" stroke="#1d2c35" stroke-width="6"/><path d="M120 0 L160 190" stroke="#1d2c35" stroke-width="5"/><circle cx="210" cy="95" r="70" fill="none" stroke="#5fc3c9" stroke-dasharray="4 5" opacity=".6"/><rect x="200" y="85" width="20" height="20" rx="4" fill="#ff8a4c"/><circle cx="262" cy="62" r="8" fill="#ff8a4c" opacity=".9"/><circle cx="160" cy="140" r="7" fill="#f2b84b"/><text x="282" y="180" font-size="12" fill="#5f7380" font-family="IBM Plex Sans Thai">รัศมี 1 กม.</text></svg></div>
+        <h2>ข้อมูลจากทะเบียน กรอ.</h2>
+        <dl>
+          <dt>เลขทะเบียน</dt><dd>[เลขทะเบียน 14 หลัก]</dd>
+          <dt>ประเภท</dt><dd>ลำดับ 105 คัดแยกวัสดุที่ไม่ใช้แล้ว</dd>
+          <dt>รับขยะอันตราย</dt><dd class="warn">ไม่ (ตามใบอนุญาต)</dd>
+          <dt>ที่ตั้ง</dt><dd>อ.บางคล้า จ.ฉะเชิงเทรา<br><small style="color:var(--d-muted)">พิกัดโดยประมาณ (กลางตำบล)</small></dd>
+        </dl>
+      </section>
+      <section class="card actions">
+        <h2 style="margin:0">บันทึกผลตรวจ</h2>
+        <div class="two"><button class="big-b found">พบการกระทำผิด</button><button class="big-b nf">ไม่พบ</button></div>
+        <label for="note">บันทึกจากการลงพื้นที่</label>
+        <div class="ta" id="note">สิ่งที่เห็น สิ่งที่สั่งการ เลขหนังสือ…</div>
+        <span class="attach"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>แนบรูปจากการตรวจ</span>
+        <p style="font-size:13px;color:var(--d-muted)">ถ้าบันทึกว่า "ไม่พบ" หลักฐานก่อนหน้าจะมีน้ำหนักลดลง แต่ถ้ามีหลักฐานใหม่เข้ามา จุดนี้จะกลับขึ้นรายการ</p>
+      </section>
+      <section class="card">
+        <h2>ประวัติเคส</h2>
+        <div class="chain"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg>ตรวจสอบแล้ว: ประวัติไม่ถูกแก้ไขย้อนหลัง</div>
+        <div class="hist" style="margin-top:12px">
+          <div><span><b>เปิดเคส</b> · [ชื่อเจ้าหน้าที่]</span><span>3 ธ.ค. 09:12</span></div>
+          <div><span><b>ลงตรวจ</b> · [ชื่อเจ้าหน้าที่]</span><span>4 ธ.ค. 13:40</span></div>
+          <span class="hash">#3 9f2c…a71e ← 41b0…77d2</span>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+</body>
+</html>

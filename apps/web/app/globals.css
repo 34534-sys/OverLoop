@@ -1,0 +1,366 @@
+@import "tailwindcss";
+
+/* Over-Loop design tokens: community radar (warm paper page, forest green, ember only where something burns
+   or is risky; the officer workspace is a dark forest control room). */
+:root {
+  --bg: #f7f8f4;
+  --surface: #ffffff;
+  --surface-2: #e8eee7;
+  --border: #cbd9cf;
+  --text: #1b2c29;
+  --muted: #4c6055;
+  --brand: #21453b;
+  --brand-strong: #1e3831;
+  --brand-soft: #e7ece4;
+  --on-brand: #ffffff;
+  --signal: #a84422;
+  --signal-strong: #8a3519;
+  --signal-soft: #f5eee5;
+  --signal-button: #a84422;
+  --accent: #7a5300;
+  --accent-soft: #fbf0d9;
+  --danger: #b42318;
+  --danger-soft: #fdecea;
+  --success: #1f6b47;
+  --success-soft: #e3f1e8;
+  --info: #21453b;
+  --info-soft: #e7ece4;
+  --sidebar: #102222;
+  --sidebar-ink: #eaf1ed;
+  --sidebar-muted: #b5cdc2;
+  --sidebar-active: #29473b;
+  --shadow: 0 1px 2px rgb(8 52 61 / 6%);
+  --shadow-lift: 0 3px 8px rgb(8 52 61 / 6%), 0 20px 42px rgb(8 52 61 / 10%);
+  --focus: #a84422;
+  color-scheme: light;
+}
+
+/* Dark: an explicit choice (ThemeToggle → data-theme) wins; otherwise follow the system. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b1919;
+  --surface: #132625;
+  --surface-2: #1a302e;
+  --border: #3b5850;
+  --text: #eaf1ed;
+  --muted: #bbcec3;
+  --brand: #8fd0b4;
+  --brand-strong: #d5e8dc;
+  --brand-soft: #253d35;
+  --on-brand: #0b1919;
+  --signal: #f0955e;
+  --signal-strong: #ffc09a;
+  --signal-soft: #3a2418;
+  --signal-button: #e88b55;
+  --accent: #f2b84b;
+  --accent-soft: #3a2c10;
+  --danger: #f4a39b;
+  --danger-soft: #3d1915;
+  --success: #7fd6a6;
+  --success-soft: #10261c;
+  --info: #8fd0b4;
+  --info-soft: #253d35;
+  --sidebar: #102222;
+  --sidebar-ink: #eaf1ed;
+  --sidebar-muted: #b5cdc2;
+  --sidebar-active: #29473b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+  --shadow-lift: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 30%);
+  --focus: #f0a070;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0b1919;
+    --surface: #132625;
+    --surface-2: #1a302e;
+    --border: #3b5850;
+    --text: #eaf1ed;
+    --muted: #bbcec3;
+    --brand: #8fd0b4;
+    --brand-strong: #d5e8dc;
+    --brand-soft: #253d35;
+    --on-brand: #0b1919;
+    --signal: #f0955e;
+    --signal-strong: #ffc09a;
+    --signal-soft: #3a2418;
+    --signal-button: #e88b55;
+    --accent: #f2b84b;
+    --accent-soft: #3a2c10;
+    --danger: #f4a39b;
+    --danger-soft: #3d1915;
+    --success: #7fd6a6;
+    --success-soft: #10261c;
+    --info: #8fd0b4;
+    --info-soft: #253d35;
+    --sidebar: #102222;
+    --sidebar-ink: #eaf1ed;
+    --sidebar-muted: #b5cdc2;
+    --sidebar-active: #29473b;
+    --shadow: 0 1px 2px rgb(0 0 0 / 30%);
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 30%), 0 10px 28px rgb(0 0 0 / 30%);
+    --focus: #f0a070;
+  }
+}
+
+/* Officer desk: the dark "control room" from the redesign preview (04-officer-radar). Screen only,
+   so a printed A4 evidence sheet keeps the page's normal colours. */
+@media screen {
+  .control-room {
+    color-scheme: dark;
+    --bg: #0b1217;
+    --surface: #121c23;
+    --surface-2: #18252e;
+    --border: #253540;
+    --text: #e7eef2;
+    --muted: #9fb0bc;
+    --brand: #5fc3c9;
+    --brand-strong: #d6f0f2;
+    --brand-soft: #16303a;
+    --on-brand: #0b1217;
+    --signal: #ff8a4c;
+    --signal-strong: #ffb48a;
+    --signal-soft: #3a2216;
+    --signal-button: #ff8a4c;
+    --accent: #f2b84b;
+    --accent-soft: #2e2612;
+    --danger: #ff9a8c;
+    --danger-soft: #3a1a17;
+    --success: #6fd3a0;
+    --success-soft: #15302a;
+    --info: #5fc3c9;
+    --info-soft: #16303a;
+    --sidebar: #0f181e;
+    --sidebar-ink: #e7eef2;
+    --sidebar-muted: #9fb0bc;
+    --sidebar-active: #18252e;
+    --shadow: 0 1px 2px rgb(0 0 0 / 35%);
+    --shadow-lift: 0 1px 2px rgb(0 0 0 / 35%), 0 12px 30px rgb(0 0 0 / 35%);
+    --focus: #ff8a4c;
+    background: var(--bg);
+    color: var(--text);
+  }
+  /* Map tiles are light OpenStreetMap images: dim them to sit in the dark room; markers keep their colours. */
+  .control-room .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85) saturate(0.6);
+  }
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-ink: var(--text);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-brand-soft: var(--brand-soft);
+  --color-on-brand: var(--on-brand);
+  --color-signal: var(--signal);
+  --color-signal-strong: var(--signal-strong);
+  --color-signal-soft: var(--signal-soft);
+  --color-signal-button: var(--signal-button);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-ink: var(--sidebar-ink);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --font-sans: var(--font-thai), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-code), ui-monospace, monospace;
+  /* 17px base (html 106.25%): the smallest step is 14px, body text 17px. */
+  --text-xs: 0.825rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9rem;
+  --text-sm--line-height: 1.55;
+}
+
+html {
+  font-size: 106.25%;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* One clear focus ring for everything people can reach with the keyboard. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+}
+
+::selection { background: var(--brand-soft); color: var(--text); }
+
+/* Editorial type from the community-radar design: big tight display, roomy lede, caps eyebrow. */
+.display { @apply text-[44px] leading-[1.08] font-bold tracking-[-0.05em] text-brand-strong sm:text-[clamp(44px,5.4vw,80px)]; }
+.lede { @apply max-w-[620px] text-lg leading-relaxed text-muted md:text-xl; }
+.section-title { @apply mt-2 mb-4 text-[29px] leading-[1.18] font-bold tracking-[-0.035em] text-brand-strong md:text-[40px]; }
+.eyebrow-caps { @apply text-base font-bold tracking-[0.08em] text-signal; }
+
+/* Home hero: a labelled landscape illustration, washed out behind the copy so text keeps full contrast. */
+.home-hero { min-height: 640px; background: var(--surface-2); }
+.home-hero::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(180deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 94%, transparent) 62%, color-mix(in srgb, var(--bg) 25%, transparent) 88%),
+    url("/landscape.jpg") center / cover;
+}
+@media (min-width: 768px) {
+  .home-hero { min-height: 580px; }
+  .home-hero::before {
+    background:
+      linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 96%, transparent) 40%, color-mix(in srgb, var(--bg) 70%, transparent) 55%, transparent 78%),
+      url("/landscape.jpg") center / cover;
+  }
+}
+.hero-dot {
+  position: absolute; width: 22px; height: 22px; border-radius: 9999px; background: var(--signal-button);
+  box-shadow: 0 0 0 9px color-mix(in srgb, var(--signal-button) 30%, transparent), 0 0 0 19px color-mix(in srgb, var(--signal-button) 14%, transparent);
+}
+
+.section-heading { @apply text-2xl font-bold tracking-tight md:text-[28px]; }
+
+@utility card {
+  @apply rounded-[20px] border border-line bg-surface;
+  box-shadow: var(--shadow);
+}
+
+@utility card-hover {
+  @apply transition duration-200 hover:-translate-y-0.5 hover:border-brand/40;
+  &:hover {
+    box-shadow: var(--shadow-lift);
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-base font-semibold transition
+    active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand text-on-brand hover:bg-brand-strong hover:text-surface;
+}
+
+/* The one action that reports a fire or dumping: ember. */
+@utility btn-signal {
+  @apply btn bg-signal-button text-on-brand hover:opacity-90;
+}
+
+/* Secondary action: a deep-teal outline. */
+@utility btn-secondary {
+  @apply btn border-[1.5px] border-brand-strong bg-surface text-brand-strong hover:bg-brand-soft;
+}
+
+/* Quiet second choice next to an ember button (hero, empty states). */
+@utility btn-outline {
+  @apply btn border-[1.5px] border-brand/70 bg-bg/85 text-brand-strong backdrop-blur-sm hover:bg-brand-soft;
+}
+
+@utility btn-ghost {
+  @apply btn border border-line bg-surface text-ink hover:border-brand/40 hover:bg-surface-2;
+}
+
+@utility btn-soft {
+  @apply btn bg-brand-soft text-brand-strong hover:bg-brand-soft/70;
+}
+
+@utility btn-lg {
+  @apply min-h-14 px-6 py-3 text-lg;
+}
+
+@utility input {
+  @apply min-h-12 w-full rounded-[12px] border-2 border-line bg-surface px-3.5 py-2.5 text-base text-ink transition
+    placeholder:text-muted hover:border-brand/40 focus:border-brand;
+}
+
+@utility badge {
+  @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-sm font-semibold leading-tight;
+}
+
+@utility badge-good {
+  @apply badge bg-brand-soft text-brand-strong;
+}
+
+@utility badge-info {
+  @apply badge bg-info-soft text-info;
+}
+
+@utility badge-neutral {
+  @apply badge bg-surface-2 text-muted;
+}
+
+@utility badge-danger {
+  @apply badge bg-danger-soft text-danger;
+}
+
+@utility badge-warn {
+  @apply badge bg-accent-soft text-accent;
+}
+
+@utility eyebrow {
+  @apply inline-flex items-center gap-2 text-sm font-semibold text-brand;
+}
+
+@utility icon-tile {
+  @apply grid shrink-0 place-items-center rounded-2xl bg-brand-soft text-brand;
+}
+
+@utility kicker {
+  @apply text-sm font-semibold text-brand;
+}
+
+@utility stat-card {
+  @apply rounded-[14px] border border-line bg-surface p-4;
+}
+
+@utility mono-code {
+  @apply font-mono tracking-wide;
+}
+
+.prose-eco h2 {
+  @apply mt-6 mb-2 text-lg font-bold;
+}
+
+.prose-eco ul {
+  @apply list-disc space-y-1 pl-5;
+}
+
+.prose-eco p {
+  @apply my-2 leading-relaxed;
+}
+
+.prose-eco strong {
+  @apply font-semibold text-ink;
+}
+
+/* Leaflet sits under our sticky header/bottom nav */
+.leaflet-container {
+  z-index: 0;
+  font-family: inherit;
+}
+
+/* Print: lot Waste Tag on A6, item tags on 50×30 mm thermal labels (named pages). */
+@page wastetag { size: A6; margin: 0; }
+@page itemlabel { size: 50mm 30mm; margin: 0; }
+@page manual { size: A4; margin: 12mm; }
+@media print {
+  body { background: #fff !important; }
+  .print-manual { page: manual; font-size: 12pt; }
+  /* Paper is always light, whatever theme the screen uses. */
+  :root, :root[data-theme="dark"], :root:not([data-theme="light"]) {
+    --bg: #fff; --surface: #fff; --surface-2: #f1f5f2; --border: #cfd8d2; --text: #111; --muted: #444;
+    --brand: #116b50; --brand-strong: #0a513c; --brand-soft: #e3f1ea; --on-brand: #fff;
+  }
+  .print-wastetag { page: wastetag; }
+  .print-itemlabel { page: itemlabel; break-after: page; }
+}

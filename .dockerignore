@@ -1,0 +1,10 @@
+.git
+**/node_modules
+**/.next
+**/target
+bin
+docs
+*.log
+.DS_Store
+apps/web/tests
+services/api/**/*_test.go

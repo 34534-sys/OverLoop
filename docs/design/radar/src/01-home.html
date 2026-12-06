@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<title>หน้าแรก</title>
+<link rel="stylesheet" href="base.css">
+<style>
+  body { padding: 40px; width: 470px; }
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand strong { font-size: 18px; color: var(--brand-strong); line-height: 1.1; display: block; }
+  .brand span { font-size: 13px; color: var(--muted); }
+  main { padding: 22px 18px 28px; display: flex; flex-direction: column; gap: 22px; }
+  h1 { font-size: 29px; line-height: 1.25; color: var(--brand-strong); letter-spacing: -.01em; }
+  .lead { color: var(--muted); margin-top: 8px; }
+  .report {
+    display: flex; align-items: center; gap: 16px; padding: 18px; border-radius: 18px;
+    background: var(--ember); color: #fff; text-decoration: none;
+  }
+  .report .round { width: 56px; height: 56px; border-radius: 50%; background: rgba(255,255,255,.16); display: grid; place-items: center; flex: none; }
+  .report strong { font-size: 22px; display: block; line-height: 1.2; }
+  .report span { font-size: 15px; opacity: .95; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { border: 1.5px solid var(--line); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; text-decoration: none; color: var(--text); }
+  .tile strong { color: var(--brand-strong); font-size: 16px; }
+  .tile span { font-size: 14px; color: var(--muted); }
+  .card { border: 1.5px solid var(--line); border-radius: 18px; overflow: hidden; }
+  .card-h { display: flex; justify-content: space-between; align-items: baseline; padding: 14px 16px 10px; }
+  .card-h h2 { font-size: 19px; color: var(--brand-strong); }
+  .card-h span { font-size: 14px; color: var(--muted); }
+  .map { position: relative; height: 250px; background: #eef1ec; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 12px 16px; font-size: 14px; color: var(--muted); border-top: 1px solid var(--line); }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+  .card-f { padding: 0 16px 16px; }
+  h2.sec { font-size: 20px; color: var(--brand-strong); }
+  .how { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .how div { background: var(--surface); border-radius: 14px; padding: 14px; }
+  .how strong { display: block; color: var(--brand-strong); font-size: 16px; margin: 6px 0 2px; }
+  .how p { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .ewaste { background: var(--brand-soft); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .ewaste h2 { font-size: 19px; color: var(--brand-strong); }
+  .ewaste a { display: flex; justify-content: space-between; align-items: center; background: #fff; border-radius: 12px; padding: 12px 14px; color: var(--text); text-decoration: none; font-weight: 600; }
+  .note { display: flex; gap: 10px; font-size: 14px; color: var(--ok); background: var(--ok-soft); border-radius: 14px; padding: 12px 14px; }
+  nav { display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); }
+  nav a { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 0 13px; font-size: 13px; color: var(--muted); text-decoration: none; }
+  nav a.on { color: var(--brand-strong); font-weight: 600; }
+  nav a.rep { color: var(--ember); font-weight: 600; }
+</style>
+</head>
+<body>
+<p class="sheet-title"><b>1</b>หน้าแรก · มือถือ 390 px</p>
+<div class="phone">
+  <header>
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="17" fill="#0e4f5c"/><circle cx="18" cy="18" r="10" fill="none" stroke="#fff" stroke-width="2" opacity=".45"/><circle cx="18" cy="18" r="5" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/><path d="M18 18 L28 10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="25" cy="13" r="3" fill="#ff8a4c"/></svg>
+      <div><strong>Over-Loop</strong><span>เรดาร์ขยะอันตราย</span></div>
+    </div>
+    <a class="btn btn-line" style="min-height:44px;font-size:15px" href="#">เข้าสู่ระบบ</a>
+  </header>
+  <main>
+    <section>
+      <h1>เห็นการเผา<br>หรือแอบทิ้งขยะอันตราย?<br>แจ้งได้ในหนึ่งนาที</h1>
+      <p class="lead">เรื่องของคุณส่งถึงเจ้าหน้าที่ในจังหวัดนั้นโดยตรง และติดตามผลได้</p>
+    </section>
+
+    <a class="report" href="#">
+      <span class="round"><svg class="ic" style="width:30px;height:30px" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h3l2-3h8l2 3h3v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg></span>
+      <span><strong>แจ้งเหตุ</strong><span>ถ่ายรูป ปักหมุด ส่ง<br>ไม่ต้องสมัครสมาชิก</span></span>
+    </a>
+
+    <div class="row2">
+      <a class="tile" href="#"><strong>ติดตามเรื่องที่แจ้ง</strong><span>ใช้รหัส RP บนหน้าจอ</span></a>
+      <a class="tile" href="#"><strong>โทรด่วน</strong><span>ไฟไหม้ลุกลาม โทร 199</span></a>
+    </div>
+
+    <section class="card">
+      <div class="card-h"><h2>จุดสัญญาณใกล้คุณ</h2><span>7 วันล่าสุด</span></div>
+      <div class="map">
+        <svg width="100%" height="100%" viewBox="0 0 354 250" preserveAspectRatio="none" aria-hidden="true">
+          <rect width="354" height="250" fill="#eef1ec"/>
+          <path d="M0 190 C60 170 90 205 150 188 S260 150 354 170 L354 250 L0 250Z" fill="#dbe7ea"/>
+          <path d="M-10 60 C80 80 120 40 200 70 S300 120 360 95" fill="none" stroke="#b9d3da" stroke-width="7"/>
+          <path d="M40 0 L95 250 M0 130 L354 118 M230 0 L250 250" stroke="#fff" stroke-width="5"/>
+          <path d="M40 0 L95 250 M0 130 L354 118 M230 0 L250 250" stroke="#d5dbd5" stroke-width="1"/>
+          <circle cx="182" cy="108" r="26" fill="#c2410c" opacity=".12"/>
+          <circle cx="182" cy="108" r="9" fill="#c2410c" stroke="#fff" stroke-width="3"/>
+          <circle cx="268" cy="62" r="8" fill="#c2410c" stroke="#fff" stroke-width="3"/>
+          <circle cx="118" cy="150" r="8" fill="#e0a21a" stroke="#fff" stroke-width="3"/>
+          <circle cx="300" cy="150" r="7" fill="#8b98a3" stroke="#fff" stroke-width="3"/>
+          <circle cx="66" cy="78" r="7" fill="#8b98a3" stroke="#fff" stroke-width="3"/>
+          <circle cx="160" cy="210" r="7" fill="#0e4f5c" stroke="#fff" stroke-width="3"/>
+          <circle cx="160" cy="210" r="15" fill="none" stroke="#0e4f5c" stroke-width="2" opacity=".5"/>
+        </svg>
+        <span class="sample" style="position:absolute;left:10px;top:10px">ข้อมูลตัวอย่าง</span>
+      </div>
+      <div class="legend">
+        <span><i style="background:#c2410c"></i>ไฟซ้ำหลายวัน</span>
+        <span><i style="background:#e0a21a"></i>มีคนแจ้ง</span>
+        <span><i style="background:#8b98a3"></i>ตรวจแล้ว ปิดเรื่อง</span>
+        <span><i style="background:#0e4f5c"></i>คุณอยู่ที่นี่</span>
+      </div>
+      <div class="card-f"><a class="btn btn-line" style="width:100%" href="#">ดูแผนที่ทั้งประเทศ</a></div>
+    </section>
+
+    <section>
+      <h2 class="sec">เรารู้ได้อย่างไรว่าที่ไหนเสี่ยง</h2>
+      <div class="how">
+        <div><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M4 4l3 3M20 4l-3 3M4 20l3-3M20 20l-3-3"/></svg><strong>ดาวเทียม</strong><p>จุดความร้อนจาก NASA ทุก 3 ชั่วโมง</p></div>
+        <div><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5h16v11H8l-4 4z"/></svg><strong>คนในพื้นที่</strong><p>รูปและเรื่องที่ชาวบ้านแจ้ง</p></div>
+        <div><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="2" y="7" width="12" height="9" rx="1"/><path d="M14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg><strong>เส้นทางขนส่ง</strong><p>ขยะที่หายระหว่างทาง</p></div>
+        <div><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#c2410c" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><strong>ค่าฝุ่น</strong><p>ค่าที่พุ่งตอนกลางคืน</p></div>
+      </div>
+    </section>
+
+    <section class="ewaste">
+      <h2>มีขยะอันตรายที่บ้าน? ส่งให้ถูกที่</h2>
+      <a href="#">ตรวจของด้วยรูป <span aria-hidden="true">›</span></a>
+      <a href="#">หาจุดรับใกล้ฉัน <span aria-hidden="true">›</span></a>
+    </section>
+
+    <p class="note"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="#1f7a4d" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg><span>ชื่อของผู้แจ้งไม่ขึ้นบนเว็บ และแผนที่สาธารณะไม่ระบุชื่อโรงงาน</span></p>
+  </main>
+  <nav aria-label="เมนูหลัก">
+    <a class="on" href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6h-6v6H4z"/></svg>หน้าแรก</a>
+    <a class="rep" href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 17H3z"/><path d="M12 10v4M12 17v.5"/></svg>แจ้งเหตุ</a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>แผนที่</a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>ติดตาม</a>
+    <a href="#"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>ส่งขยะ</a>
+  </nav>
+</div>
+</body>
+</html>

@@ -1,0 +1,454 @@
+{
+  "version": "3",
+  "categories": {
+    "phone-tablet": {
+      "shots": [
+        {
+          "id": "screen",
+          "label_th": "หน้าจอ",
+          "hint_th": "เปิดหน้าจอถ้าทำได้ ถ่ายตรงๆ ให้เห็นทั้งจอ",
+          "required": true
+        },
+        {
+          "id": "back",
+          "label_th": "ด้านหลัง",
+          "hint_th": "พลิกเครื่องถ่ายด้านหลังให้เห็นกล้องและฝาหลัง",
+          "required": true
+        },
+        {
+          "id": "edges",
+          "label_th": "ขอบและพอร์ต",
+          "hint_th": "ถ่ายขอบล่างให้เห็นช่องชาร์จและปุ่ม",
+          "required": false
+        },
+        {
+          "id": "battery",
+          "label_th": "แบตเตอรี่",
+          "hint_th": "ถ้าถอดฝาหลังได้ ถ่ายแบตเตอรี่ให้เห็นว่าบวมหรือไม่",
+          "required": false
+        }
+      ],
+      "parts": [
+        {
+          "id": "screen",
+          "label_th": "หน้าจอ",
+          "weight": 30,
+          "salvageable": true,
+          "bonus_points": 30,
+          "cues_th": "ดูรอยร้าวแบบใยแมงมุม จุดดำ เส้นสี หรือจอบวมยกตัว"
+        },
+        {
+          "id": "battery",
+          "label_th": "แบตเตอรี่",
+          "weight": 20,
+          "salvageable": true,
+          "bonus_points": 15,
+          "cues_th": "ดูฝาหลังโก่ง ตัวเครื่องแยก หรือแบตพองดันจอ"
+        },
+        {
+          "id": "board",
+          "label_th": "เมนบอร์ด",
+          "weight": 25,
+          "salvageable": false,
+          "stores_data": true,
+          "cues_th": "มองไม่เห็นจากภายนอกโดยมาก ถ้าเครื่องถูกแกะให้ดูชิ้นส่วนหายหรือไหม้"
+        },
+        {
+          "id": "body",
+          "label_th": "ตัวเครื่อง",
+          "weight": 10,
+          "salvageable": false,
+          "cues_th": "ดูกรอบบุบ งอ แตก หรือฝาหลังร้าว"
+        },
+        {
+          "id": "camera",
+          "label_th": "กล้อง",
+          "weight": 10,
+          "salvageable": true,
+          "bonus_points": 10,
+          "cues_th": "ดูเลนส์ร้าว ฝ้า หรือกระจกกล้องหลุด"
+        },
+        {
+          "id": "ports",
+          "label_th": "พอร์ตและปุ่ม",
+          "weight": 5,
+          "salvageable": false,
+          "cues_th": "ดูช่องชาร์จหัก สนิม หรือมีสิ่งอุดตัน"
+        }
+      ]
+    },
+    "computer": {
+      "shots": [
+        {
+          "id": "closed",
+          "label_th": "ปิดฝา",
+          "hint_th": "ถ่ายฝาด้านบนให้เห็นรอยแตกหรือบุบ",
+          "required": true
+        },
+        {
+          "id": "open",
+          "label_th": "เปิดจอและคีย์บอร์ด",
+          "hint_th": "เปิดเครื่องให้เห็นหน้าจอและคีย์บอร์ดในรูปเดียว",
+          "required": true
+        },
+        {
+          "id": "bottom",
+          "label_th": "ด้านล่างและพอร์ต",
+          "hint_th": "พลิกถ่ายด้านล่างและด้านข้างให้เห็นพอร์ต",
+          "required": false
+        }
+      ],
+      "parts": [
+        {
+          "id": "screen",
+          "label_th": "หน้าจอ",
+          "weight": 25,
+          "salvageable": true,
+          "bonus_points": 30,
+          "cues_th": "ดูจอแตก เส้นสี จุดดำ หรือบานพับหักทำให้จอห้อย"
+        },
+        {
+          "id": "keyboard",
+          "label_th": "คีย์บอร์ด",
+          "weight": 15,
+          "salvageable": true,
+          "bonus_points": 10,
+          "cues_th": "ดูปุ่มหลุด ปุ่มหาย หรือคราบน้ำหกบนแป้น"
+        },
+        {
+          "id": "board",
+          "label_th": "เมนบอร์ด",
+          "weight": 25,
+          "salvageable": false,
+          "cues_th": "มองไม่เห็นจากภายนอกโดยมาก ถ้าฝาเปิดให้ดูรอยไหม้หรือชิ้นส่วนหาย"
+        },
+        {
+          "id": "storage",
+          "label_th": "ฮาร์ดดิสก์/SSD",
+          "weight": 10,
+          "salvageable": true,
+          "stores_data": true,
+          "bonus_points": 20,
+          "cues_th": "ดูว่ามีฮาร์ดดิสก์หรือ SSD ติดอยู่ หรือช่องใส่ว่าง"
+        },
+        {
+          "id": "battery",
+          "label_th": "แบตเตอรี่",
+          "weight": 10,
+          "salvageable": true,
+          "bonus_points": 15,
+          "cues_th": "ดูตัวเครื่องโก่ง ทัชแพดนูน หรือฝาล่างปูด"
+        },
+        {
+          "id": "body",
+          "label_th": "ตัวเครื่อง",
+          "weight": 10,
+          "salvageable": false,
+          "cues_th": "ดูฝาแตก มุมบุบ น็อตหาย หรือบานพับหัก"
+        },
+        {
+          "id": "ports",
+          "label_th": "พอร์ต",
+          "weight": 5,
+          "salvageable": false,
+          "cues_th": "ดูพอร์ต USB HDMI หรือช่องชาร์จหัก งอ หรือเป็นสนิม"
+        }
+      ]
+    },
+    "screen": {
+      "shots": [
+        {
+          "id": "front",
+          "label_th": "หน้าจอ",
+          "hint_th": "ถ่ายหน้าจอตรงๆ ทั้งจอ",
+          "required": true
+        },
+        {
+          "id": "back",
+          "label_th": "ด้านหลังและสายไฟ",
+          "hint_th": "ถ่ายด้านหลังให้เห็นช่องต่อและสายไฟ",
+          "required": false
+        }
+      ],
+      "parts": [
+        {
+          "id": "panel",
+          "label_th": "แผงจอ",
+          "weight": 50,
+          "salvageable": true,
+          "bonus_points": 40,
+          "cues_th": "ดูจอแตก รอยกระแทก เส้นสี หรือจุดดำบนหน้าจอ"
+        },
+        {
+          "id": "casing",
+          "label_th": "กรอบ/ฝาหลัง",
+          "weight": 15,
+          "salvageable": false,
+          "cues_th": "ดูกรอบหรือฝาหลังแตก บิ่น หรือหาย"
+        },
+        {
+          "id": "stand",
+          "label_th": "ขาตั้ง",
+          "weight": 10,
+          "salvageable": true,
+          "bonus_points": 5,
+          "cues_th": "ดูขาตั้งหัก หาย หรือโยก"
+        },
+        {
+          "id": "power_board",
+          "label_th": "บอร์ดไฟ",
+          "weight": 15,
+          "salvageable": true,
+          "bonus_points": 15,
+          "cues_th": "ดูจากด้านหลัง ฝาเปิดมีรอยไหม้หรือตัวเก็บประจุบวม"
+        },
+        {
+          "id": "cables",
+          "label_th": "สายไฟและสายสัญญาณ",
+          "weight": 10,
+          "salvageable": true,
+          "bonus_points": 5,
+          "cues_th": "ดูสายไฟหรือสายสัญญาณขาด หัก หรือหาย"
+        }
+      ]
+    },
+    "battery": {
+      "shots": [
+        {
+          "id": "item",
+          "label_th": "ตัวแบตเตอรี่",
+          "hint_th": "ถ่ายให้เห็นทุกด้านที่บวม รั่ว หรือเป็นสนิม",
+          "required": true
+        }
+      ],
+      "parts": [
+        {
+          "id": "cell",
+          "label_th": "เซลล์แบตเตอรี่",
+          "weight": 70,
+          "salvageable": false,
+          "cues_th": "ดูก้อนแบตบวม พอง รั่ว มีคราบ หรือรอยไหม้"
+        },
+        {
+          "id": "casing",
+          "label_th": "เปลือกหุ้ม",
+          "weight": 20,
+          "salvageable": false,
+          "cues_th": "ดูเปลือกแตก ฉีก หรือฟิล์มหุ้มหลุด"
+        },
+        {
+          "id": "terminals",
+          "label_th": "ขั้วแบต",
+          "weight": 10,
+          "salvageable": false,
+          "cues_th": "ดูขั้วแบตเป็นสนิม คราบเกลือ หรือขั้วงอ"
+        }
+      ]
+    },
+    "small-appliance": {
+      "shots": [
+        {
+          "id": "front",
+          "label_th": "ด้านหน้า",
+          "hint_th": "ถ่ายให้เห็นทั้งเครื่องและปุ่มควบคุม",
+          "required": true
+        },
+        {
+          "id": "label",
+          "label_th": "ป้ายรุ่น/ด้านหลัง",
+          "hint_th": "ถ่ายป้ายรุ่นและสายไฟ",
+          "required": false
+        }
+      ],
+      "parts": [
+        {
+          "id": "body",
+          "label_th": "ตัวเครื่อง",
+          "weight": 30,
+          "salvageable": false,
+          "cues_th": "ดูตัวเครื่องแตก บุบ ละลาย หรือมีรอยไหม้"
+        },
+        {
+          "id": "motor",
+          "label_th": "มอเตอร์/ชิ้นส่วนหลัก",
+          "weight": 35,
+          "salvageable": true,
+          "bonus_points": 20,
+          "cues_th": "ดูช่องระบายมีรอยไหม้ คราบน้ำมัน หรือใบพัดหัก"
+        },
+        {
+          "id": "cord",
+          "label_th": "สายไฟและปลั๊ก",
+          "weight": 20,
+          "salvageable": true,
+          "bonus_points": 5,
+          "cues_th": "ดูสายไฟปอก ขาด หัก หรือปลั๊กเสียหาย"
+        },
+        {
+          "id": "controls",
+          "label_th": "ปุ่มควบคุม",
+          "weight": 15,
+          "salvageable": false,
+          "cues_th": "ดูปุ่ม สวิตช์ หรือลูกบิดหาย หัก หรือกดไม่ลง"
+        }
+      ]
+    },
+    "cable-charger": {
+      "shots": [
+        {
+          "id": "item",
+          "label_th": "สายและที่ชาร์จ",
+          "hint_th": "วางเรียงให้เห็นหัวต่อทั้งสองด้าน",
+          "required": true
+        }
+      ],
+      "parts": [
+        {
+          "id": "cable",
+          "label_th": "ตัวสาย",
+          "weight": 50,
+          "salvageable": true,
+          "bonus_points": 3,
+          "cues_th": "ดูสายปอก ขาด หักงอ หรือเห็นทองแดงด้านใน"
+        },
+        {
+          "id": "connector",
+          "label_th": "หัวต่อ",
+          "weight": 30,
+          "salvageable": false,
+          "cues_th": "ดูหัวต่องอ หัก ไหม้ หรือมีสนิม"
+        },
+        {
+          "id": "adapter",
+          "label_th": "หัวชาร์จ",
+          "weight": 20,
+          "salvageable": true,
+          "bonus_points": 5,
+          "cues_th": "ดูตัวชาร์จบวม แตก มีรอยไหม้ หรือขาปลั๊กงอ"
+        }
+      ]
+    },
+    "lamp": {
+      "shots": [
+        {
+          "id": "item",
+          "label_th": "หลอดไฟ",
+          "hint_th": "ถ่ายให้เห็นว่าหลอดแตกหรือไม่ (หลอดแตกห้ามจับมือเปล่า)",
+          "required": true
+        }
+      ],
+      "parts": [
+        {
+          "id": "bulb",
+          "label_th": "หลอด",
+          "weight": 70,
+          "salvageable": false,
+          "cues_th": "ดูหลอดแตก ร้าว ดำคล้ำ หรือมีผงขาวรั่ว"
+        },
+        {
+          "id": "base",
+          "label_th": "ขั้วหลอด",
+          "weight": 30,
+          "salvageable": false,
+          "cues_th": "ดูขั้วหลอดหลวม เป็นสนิม หรือมีรอยไหม้"
+        }
+      ]
+    },
+    "printer-ink": {
+      "shots": [
+        {
+          "id": "front",
+          "label_th": "ตัวเครื่อง",
+          "hint_th": "ถ่ายด้านหน้าให้เห็นถาดกระดาษ",
+          "required": true
+        },
+        {
+          "id": "cartridge",
+          "label_th": "ช่องตลับหมึก",
+          "hint_th": "เปิดฝาถ่ายตลับหมึกหรือกล่องหมึก",
+          "required": false
+        }
+      ],
+      "parts": [
+        {
+          "id": "body",
+          "label_th": "ตัวเครื่อง",
+          "weight": 40,
+          "salvageable": false,
+          "cues_th": "ดูตัวเครื่องแตก ถาดกระดาษหัก หรือฝาหาย"
+        },
+        {
+          "id": "cartridge",
+          "label_th": "ตลับหมึก",
+          "weight": 30,
+          "salvageable": false,
+          "cues_th": "ดูตลับหมึกรั่ว มีคราบหมึก หรือหายไป"
+        },
+        {
+          "id": "mechanism",
+          "label_th": "ชุดกลไก/มอเตอร์",
+          "weight": 30,
+          "salvageable": true,
+          "bonus_points": 10,
+          "cues_th": "ดูลูกกลิ้ง เฟือง หรือกระดาษติดค้าง"
+        }
+      ]
+    },
+    "large-appliance": {
+      "shots": [
+        {
+          "id": "front",
+          "label_th": "ด้านหน้า",
+          "hint_th": "ถ่ายให้เห็นทั้งเครื่องและประตู",
+          "required": true
+        },
+        {
+          "id": "label",
+          "label_th": "ป้ายรุ่น/ด้านหลัง",
+          "hint_th": "ถ่ายป้ายรุ่น คอมเพรสเซอร์ และสายไฟ",
+          "required": false
+        }
+      ],
+      "parts": [
+        {
+          "id": "body",
+          "label_th": "ตัวเครื่อง",
+          "weight": 30,
+          "salvageable": false,
+          "cues_th": "ดูตัวเครื่องบุบ สนิม หรือประตูหลุด"
+        },
+        {
+          "id": "compressor",
+          "label_th": "คอมเพรสเซอร์/มอเตอร์",
+          "weight": 35,
+          "salvageable": true,
+          "bonus_points": 40,
+          "cues_th": "ดูด้านหลังล่าง คอมเพรสเซอร์มีคราบน้ำมัน สนิม หรือท่อหัก"
+        },
+        {
+          "id": "controls",
+          "label_th": "แผงควบคุม",
+          "weight": 15,
+          "salvageable": true,
+          "bonus_points": 10,
+          "cues_th": "ดูแผงปุ่มหรือจอแสดงผลแตก หาย หรือไหม้"
+        },
+        {
+          "id": "seals",
+          "label_th": "ขอบยาง/ประตู",
+          "weight": 10,
+          "salvageable": false,
+          "cues_th": "ดูขอบยางประตูฉีก ขาด หรือหลุด"
+        },
+        {
+          "id": "cord",
+          "label_th": "สายไฟ",
+          "weight": 10,
+          "salvageable": true,
+          "bonus_points": 5,
+          "cues_th": "ดูสายไฟปอก ขาด หรือปลั๊กเสียหาย"
+        }
+      ]
+    }
+  }
+}
