@@ -43,14 +43,18 @@ RUN npm run build \
 # ---- runtime ----
 FROM node:22-bookworm-slim
 RUN apt-get update \
- && apt-get install -y --no-install-recommends ca-certificates tzdata python3 python3-numpy python3-rasterio python3-pil \
+ && apt-get install -y --no-install-recommends ca-certificates tzdata python3 python3-venv python3-numpy python3-rasterio python3-pil \
  && rm -rf /var/lib/apt/lists/*
+RUN python3 -m venv --system-site-packages /opt/dfire-venv \
+ && /opt/dfire-venv/bin/pip install --no-cache-dir onnxruntime==1.23.2
 WORKDIR /app
 COPY --from=api /out/api /app/bin/api
 COPY --from=vision /src/target/release/ecocycle-vision /app/bin/vision
 COPY --chown=node:node --from=web /app/.next/standalone /app/web
 COPY deploy/start.sh /app/start.sh
 COPY services/thai-ai/sentinel_change.py /app/sentinel_change.py
+COPY services/dfire/dfire_image.onnx /app/dfire_image.onnx
+COPY services/dfire/infer.py /app/dfire_infer.py
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     API_URL_INTERNAL=http://127.0.0.1:8080

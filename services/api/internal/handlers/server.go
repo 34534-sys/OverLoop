@@ -44,6 +44,7 @@ type Server struct {
 	chatRL           *rateLimiter
 	reportRL         *rateLimiter
 	modelRL          *rateLimiter
+	dfireRL          *rateLimiter
 	// ChatProviders overrides the chat models (tests); nil = from env (Pathumma, then Gemini).
 	ChatProviders []chatProvider
 }
@@ -54,6 +55,7 @@ func (s *Server) Routes() http.Handler {
 	s.chatRL = newRateLimiter(8, 10*time.Minute, 10000)
 	s.reportRL = newRateLimiter(5, 10*time.Minute, 10000)
 	s.modelRL = newRateLimiter(modelScoresPerMinute, time.Minute, 1000)
+	s.dfireRL = newRateLimiter(5, time.Minute, 10000)
 
 	r := chi.NewRouter()
 	// No middleware.RealIP: it trusts client-supplied headers. See clientIP.
@@ -76,6 +78,7 @@ func (s *Server) Routes() http.Handler {
 		r.Get("/impact/monthly", httpx.Handler(s.monthlyImpact))
 		r.Get("/impact/monthly.csv", httpx.Handler(s.monthlyImpactCSV))
 		r.Post("/chat", httpx.Handler(s.chat))
+		r.Post("/fire-smoke", httpx.Handler(s.fireSmoke))
 		r.Post("/scans", httpx.Handler(s.createScan))
 		r.Get("/track/{code}", httpx.Handler(s.track))
 		r.Get("/items/{code}", httpx.Handler(s.item))
