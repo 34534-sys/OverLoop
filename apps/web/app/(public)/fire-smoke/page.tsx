@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageHeader } from "@/components/page-header";
 import { FireSmokeCheck } from "@/components/fire-smoke-check";
 
@@ -14,6 +15,7 @@ export default function FireSmokePage() {
       <PageHeader back="/scan" kicker="เครื่องมือตรวจภาพ" title="ตรวจควัน ไฟ และกองขยะในภาพ"
         description="อัปโหลดภาพ JPG หรือ PNG เพื่อให้โมเดลภาพที่เทรนล่าสุดประเมินสัญญาณที่มองเห็น" />
       <FireSmokeCheck />
+      <p className="text-sm"><Link href="/radar" className="text-emerald-800 underline">เปิดแผนที่สัญญาณ</Link></p>
     </div>
   );
 }

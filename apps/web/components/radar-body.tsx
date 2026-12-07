@@ -33,13 +33,11 @@ export async function RadarBody({ searchParams }: { searchParams: Search }) {
               <p className="text-lg font-semibold">โหลดข้อมูลไม่ได้ชั่วคราว</p>
               <p className="text-base text-muted">กรุณาลองใหม่ภายหลัง ระหว่างนี้ยังแจ้งเหตุได้ตามปกติ</p>
             </div>
-          ) : map.cells.length === 0 ? (
-            <div className="card space-y-2 p-8 text-center" role="status">
-              <span className="icon-tile mx-auto h-14 w-14"><Radar size={28} aria-hidden /></span>
-              <p className="text-lg font-semibold">ช่วง {days} วันนี้ยังไม่มีจุดสัญญาณ</p>
-            </div>
           ) : (
-            <div className="h-[420px] overflow-hidden rounded-[24px] border border-line md:h-[600px]"><SignalMapLazy cells={map.cells} height={600} /></div>
+            <>
+              <div className="h-[420px] overflow-hidden rounded-[24px] border border-line md:h-[600px]"><SignalMapLazy cells={map.cells} height={600} /></div>
+              {map.cells.length === 0 && <p className="text-sm text-muted" role="status">ช่วง {days} วันนี้ยังไม่มีจุดสัญญาณ</p>}
+            </>
           )}
           <SignalLegend />
           <p className="rounded-r-[10px] border-l-4 border-signal bg-signal-soft p-3 text-sm text-ink">ตำแหน่งบนแผนที่นี้คลาดเคลื่อนราว 1 กม. เพื่อปกป้องผู้แจ้ง · ไม่แสดงชื่อโรงงานหรือชื่อผู้แจ้ง · ไฟจากดาวเทียมอาจเป็นการเผาในไร่นา</p>
