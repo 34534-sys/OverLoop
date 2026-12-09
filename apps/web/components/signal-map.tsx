@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import type { PublicCell } from "@/lib/types";
 import { cellKind, cellLines, KIND_COLOR, statusLabel } from "@/lib/signals";
+import { useT } from "@/lib/i18n/client";
 
 const THAILAND: [number, number] = [13.4, 101.0];
 
@@ -20,9 +21,10 @@ function Fit({ cells }: { cells: PublicCell[] }) {
 
 /** Public signal map: one circle per ~1 km cell, sized by how much evidence it has. */
 export default function SignalMap({ cells, height = 420 }: { cells: PublicCell[]; height?: number }) {
+  const t = useT();
   return (
     <MapContainer center={THAILAND} zoom={6} scrollWheelZoom={false} style={{ height, width: "100%" }}
-      aria-label="แผนที่จุดสัญญาณ">
+      aria-label={t("signals.map")}>
       <TileLayer attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
       <Fit cells={cells} />
@@ -34,9 +36,9 @@ export default function SignalMap({ cells, height = 420 }: { cells: PublicCell[]
             pathOptions={{ color: "#ffffff", weight: 2, fillColor: KIND_COLOR[kind], fillOpacity: 0.9 }}>
             <Popup>
               <div style={{ fontFamily: "inherit", fontSize: 15, lineHeight: 1.5, minWidth: 200 }}>
-                <strong>จุดสัญญาณ · จ.{c.province}</strong>
-                <ul style={{ margin: "6px 0", paddingLeft: 18 }}>{cellLines(c).map((l) => <li key={l}>{l}</li>)}</ul>
-                <span>{statusLabel(c.status)}</span>
+                <strong>{t("signals.popupTitle", { province: c.province })}</strong>
+                <ul style={{ margin: "6px 0", paddingLeft: 18 }}>{cellLines(c, t).map((l) => <li key={l}>{l}</li>)}</ul>
+                <span>{statusLabel(c.status, t)}</span>
               </div>
             </Popup>
           </CircleMarker>

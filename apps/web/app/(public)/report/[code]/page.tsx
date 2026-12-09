@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { ReportStatus } from "@/components/report-status";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "ความคืบหน้าเรื่องที่แจ้ง", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("status.metaTitle"), robots: { index: false, follow: false } };
+}
 
 export default function ReportStatusPage({ params }: { params: Promise<{ code: string }> }) {
   return (

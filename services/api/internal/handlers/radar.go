@@ -3,6 +3,7 @@ package handlers
 import (
 	"errors"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 
@@ -69,7 +70,12 @@ func (s *Server) radarTarget(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	d, err := radar.Detail(r.Context(), s.DB, chi.URLParam(r, "key"), prov)
+	// The web sends the key URL-encoded ("c%3A13.690%2C101.070"); chi hands it over still encoded.
+	key, err := url.PathUnescape(chi.URLParam(r, "key"))
+	if err != nil {
+		return httpx.Err(http.StatusBadRequest, "bad_target", "รหัสเป้าหมายไม่ถูกต้อง")
+	}
+	d, err := radar.Detail(r.Context(), s.DB, key, prov)
 	if err != nil {
 		return radarErr(err)
 	}
@@ -115,7 +121,13 @@ func (s *Server) radarCases(w http.ResponseWriter, r *http.Request) error {
 	default:
 		return httpx.Err(http.StatusBadRequest, "bad_status", "สถานะไม่ถูกต้อง")
 	}
-	cs, err := radar.ListCases(r.Context(), s.DB, prov, st)
+	assigned := r.URL.Query().Get("assigned")
+	switch assigned {
+	case "", "me", "none":
+	default:
+		return httpx.Err(http.StatusBadRequest, "bad_filter", "ตัวกรองไม่ถูกต้อง")
+	}
+	cs, err := radar.ListCases(r.Context(), s.DB, prov, st, assigned, currentUser(r.Context()).ID)
 	if err != nil {
 		return err
 	}

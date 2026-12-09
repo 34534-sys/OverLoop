@@ -83,6 +83,15 @@ class Features(unittest.TestCase):
         same = {"kind": "report", "occurred_at": (T0 + timedelta(days=2)).isoformat(), "strength": 0.6, "source_ref": "r1"}
         self.assertEqual(features.at([same, dict(same)], cutoff)["report_count_90"], 1)
 
+    def test_old_lot_kinds_in_an_export_are_ignored(self):
+        cutoff = T0 + timedelta(days=10)
+        at = (T0 + timedelta(days=2)).isoformat()
+        old = [{"kind": k, "occurred_at": at, "strength": 0.9, "source_ref": k} for k in ("weight_gap", "stuck_lot", "license_mismatch")]
+        f = features.at(old + [{"kind": "report", "occurred_at": at, "strength": 0.6, "source_ref": "r1"}], cutoff)
+        self.assertEqual(f["report_count_90"], 1)
+        self.assertFalse(any(k.startswith(("weight_gap", "stuck_lot", "license_mismatch")) for k in f))
+        self.assertEqual(set(f), set(features.at([], cutoff)))
+
 
 class Metrics(unittest.TestCase):
     def test_image_metrics_keep_unobserved_class_unknown(self):

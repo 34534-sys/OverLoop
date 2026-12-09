@@ -19,7 +19,7 @@ test("cell lines are plain Thai sentences with counts, never names", () => {
   expect(lines).toEqual([
     "ดาวเทียมพบไฟ 3 วัน",
     "ประชาชนแจ้ง 2 เรื่อง",
-    "ค่าฝุ่นพุ่งผิดปกติ 1 ครั้ง",
+    "สถานีวัดฝุ่นพบ PM2.5 พุ่งตอนกลางคืน 1 ครั้ง",
   ]);
   expect(cellLines(cell({ satellite: 1 }))).toEqual(["ภาพดาวเทียมพื้นที่เปลี่ยน 1 ครั้ง"]);
 });

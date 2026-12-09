@@ -35,7 +35,7 @@ func TestLocate(t *testing.T) {
 	if err := Sync(ctx, pool); err != nil {
 		t.Fatal(err)
 	}
-	// Phanom Sarakham district, Chachoengsao (an e-waste hotspot area in the news).
+	// Phanom Sarakham district, Chachoengsao (a hazardous-waste dumping hotspot in the news).
 	a, err := Locate(ctx, pool, 13.746, 101.356)
 	if err != nil || a.Province != "ฉะเชิงเทรา" {
 		t.Fatalf("got %+v %v", a, err)

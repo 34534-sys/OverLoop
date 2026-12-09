@@ -2,27 +2,25 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Bell, BrainCircuit, CalendarDays, Check, CloudSun, Flame, Layers3, MapPinned, Settings2, ShieldCheck } from "lucide-react";
 import "./radar-analysis.css";
+import type { T } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "แนวคิดระบบวิเคราะห์จุดเสี่ยง", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("analysis.metaTitle"), robots: { index: false, follow: false } };
+}
 
 const inputs = [
-  { Icon: Flame, title: "ข้อมูลความร้อนเชิงพื้นที่", english: "Thermal Map", lines: ["อุณหภูมิพื้นผิว (°C)", "ความแตกต่างของอุณหภูมิ (ΔT)"], swatch: "heat" },
-  { Icon: Layers3, title: "ข้อมูลภูมิประเทศ", english: "GIS", lines: ["ความสูงและความลาดชัน", "สิ่งกีดขวาง: ป่า แม่น้ำ ถนน"], swatch: "terrain" },
-  { Icon: CloudSun, title: "ข้อมูลสภาพแวดล้อม", english: "Environment", lines: ["อุณหภูมิอากาศ ความชื้น", "ทิศและความเร็วลม ช่วงเวลา"], swatch: "weather" },
-  { Icon: CalendarDays, title: "ข้อมูลเหตุการณ์ย้อนหลัง", english: "History", lines: ["ตำแหน่งที่เคยพบเหตุ", "เวลาและความถี่ที่ตรวจยืนยันแล้ว"], swatch: "history" },
-];
+  { Icon: Flame, id: "heat", swatch: "heat" },
+  { Icon: Layers3, id: "terrain", swatch: "terrain" },
+  { Icon: CloudSun, id: "weather", swatch: "weather" },
+  { Icon: CalendarDays, id: "history", swatch: "history" },
+] as const;
 
-const steps = [
-  { title: "รับข้อมูลหลายรูปแบบ", detail: "ความร้อน GIS สภาพแวดล้อม และเหตุการณ์ย้อนหลัง" },
-  { title: "เตรียมข้อมูลและสกัดคุณลักษณะ", detail: "ตรวจคุณภาพ ปรับมาตรฐาน และคำนวณตัวแปรพื้นที่" },
-  { title: "วิเคราะห์ด้วยโมเดลที่มีอยู่", detail: "ตรวจรูปแบบพื้นที่ ตาราง และแนวโน้มตามเวลา" },
-  { title: "รวมผลหลายข้อมูล", detail: "เชื่อมสัญญาณ พร้อมเก็บที่มาและความไม่แน่นอน" },
-  { title: "ประเมินพื้นที่และเส้นทาง", detail: "เสนอจุดที่ควรตรวจและเส้นทางประกอบเหตุผล" },
-  { title: "เจ้าหน้าที่ทบทวนและแจ้งเตือน", detail: "ยืนยันข้อมูล ลงผลตรวจ แล้วจึงแจ้งเตือนตามเกณฑ์" },
-];
+const steps = ["s1", "s2", "s3", "s4", "s5", "s6"] as const;
 
-function RouteIllustration() {
-  return <svg className="radar-route" viewBox="0 0 340 150" role="img" aria-label="ภาพประกอบเส้นทางสมมติจากจุด A ไป B">
+function RouteIllustration({ t }: { t: T }) {
+  return <svg className="radar-route" viewBox="0 0 340 150" role="img" aria-label={t("analysis.routeImage")}>
     <rect width="340" height="150" fill="#c8dfb4" />
     <path d="M0 50 Q70 75 130 35 T340 55 M0 120 Q90 85 180 125 T340 105" fill="none" stroke="#9cc1a1" strokeWidth="22" />
     <path d="M0 110 Q70 130 112 85 T220 75 T340 35" fill="none" stroke="#f8f8ed" strokeWidth="15" />
@@ -33,16 +31,17 @@ function RouteIllustration() {
   </svg>;
 }
 
-export default function RadarAnalysisPage() {
+export default async function RadarAnalysisPage() {
+  const { t } = await getI18n();
   return <div className="radar-page"><div className="radar-wrap">
-    <header className="radar-heading"><h1>หลักการทำงานของระบบวิเคราะห์จุดเสี่ยงการลักลอบเข้าและคาดการณ์เส้นทาง</h1><p>ระบบวิเคราะห์หลายข้อมูลเพื่อประเมินพื้นที่เสี่ยง โดยใช้ความร้อนและข้อมูลเชิงพื้นที่ช่วยจัดลำดับจุดที่ควรตรวจ</p></header>
-    <p className="radar-disclaimer"><strong>ข้อมูลทั้งหมดในหน้านี้เป็นตัวอย่าง</strong> แผนที่และเส้นทางไม่ใช่ผลคาดการณ์จริง AI ช่วยจัดลำดับเท่านั้น เจ้าหน้าที่ต้องตรวจหลักฐานและเป็นผู้ตัดสิน ไม่แสดงชื่อโรงงานหรือพิกัดจริง</p>
-    <main className="radar-columns" aria-label="ภาพรวมการวิเคราะห์">
-      <section className="radar-column radar-inputs" aria-labelledby="radar-input-title"><div className="radar-column-title"><h2 id="radar-input-title">ข้อมูลนำเข้า <span>(Input)</span></h2><p>ไม่ใช้กล้องหรือวิดีโอ</p></div><div className="radar-column-body">{inputs.map(({ Icon, title, english, lines, swatch }) => <article className="radar-input-row" key={title}><Icon className="radar-input-icon" size={37} aria-hidden /><div><h3>{title} <span>({english})</span></h3><ul>{lines.map(line => <li key={line}>{line}</li>)}</ul></div><div className={`radar-swatch radar-${swatch}`} aria-hidden /></article>)}</div></section>
-      <section className="radar-column radar-analysis" aria-labelledby="radar-analysis-title"><div className="radar-column-title"><h2 id="radar-analysis-title">กระบวนการวิเคราะห์ <span>(Multimodal AI)</span></h2></div><div className="radar-column-body radar-analysis-body"><div className="radar-analysis-grid"><div className="radar-stage"><h3>1. เตรียมและสกัดคุณลักษณะ</h3><div className="radar-stage-card"><Settings2 size={28} aria-hidden /><span>ปรับข้อมูลและทำให้เป็นมาตรฐาน</span></div><div className="radar-stage-card"><MapPinned size={28} aria-hidden /><span>คำนวณดัชนีเชิงพื้นที่และสถิติความร้อน</span></div><div className="radar-stage-card"><Layers3 size={28} aria-hidden /><span>สกัดคุณลักษณะพร้อมบันทึกที่มา</span></div></div><div className="radar-stage"><h3>2. วิเคราะห์ด้วย AI</h3><div className="radar-stage-card radar-blue"><BrainCircuit size={28} aria-hidden /><span><strong>CNN / U-Net</strong> รูปแบบพื้นที่</span></div><div className="radar-stage-card radar-purple"><BrainCircuit size={28} aria-hidden /><span><strong>XGBoost / LightGBM</strong> ข้อมูลตาราง</span></div><div className="radar-stage-card radar-green"><BrainCircuit size={28} aria-hidden /><span><strong>LSTM / Transformer</strong> แนวโน้มเวลา</span></div></div><div className="radar-stage radar-fusion-stage"><h3>3. รวมผล</h3><div className="radar-fusion-symbol" aria-hidden>◯<span>◯</span><i>◯</i></div><strong>ผสานสัญญาณหลายชนิด</strong><p>จัดลำดับพื้นที่ที่ควรตรวจ พร้อมเหตุผลและหลักฐานย้อนกลับ</p></div></div><div className="radar-assessment"><BrainCircuit size={38} aria-hidden /><div><strong>แบบจำลองประเมินจุดเสี่ยงและเส้นทาง</strong><p>เสนอ Risk Map และเส้นทางให้เจ้าหน้าที่ทบทวนก่อนใช้</p></div></div><p className="radar-model-note">ชื่อโมเดลจากภาพเป็นแนวคิด ไม่ได้หมายความว่า Over-Loop ฝึกหรือใช้งานโมเดลเหล่านี้แล้ว</p></div></section>
-      <section className="radar-column radar-results" aria-labelledby="radar-output-title"><div className="radar-column-title"><h2 id="radar-output-title">ผลลัพธ์ <span>(Output)</span></h2></div><div className="radar-column-body"><article className="radar-output"><div className="radar-risk-map" role="img" aria-label="ภาพประกอบแผนที่ความเสี่ยงแบบไล่สี ไม่ใช่ผลจริง" /><h3>แผนที่ความเสี่ยง <span>(Risk Map)</span></h3><p>แสดงจุดที่ควรตรวจ ไม่ใช่ข้อสรุปว่ามีการกระทำผิด</p></article><article className="radar-output"><RouteIllustration /><h3>เส้นทางที่ควรตรวจ <span>(Predicted Route)</span></h3><p>เส้นทางสมมติสำหรับให้เจ้าหน้าที่ทบทวน</p></article><article className="radar-output radar-alert"><Bell size={42} aria-hidden /><div><h3>การแจ้งเตือนเชิงพื้นที่ <span>(Area Alert)</span></h3><p>ส่งเมื่อมีหลักฐานถึงเกณฑ์และเจ้าหน้าที่ตรวจทานแล้ว</p></div></article></div></section>
+    <header className="radar-heading"><h1>{t("analysis.title")}</h1><p>{t("analysis.lede")}</p></header>
+    <p className="radar-disclaimer"><strong>{t("analysis.disclaimerStrong")}</strong> {t("analysis.disclaimer")}</p>
+    <main className="radar-columns" aria-label={t("analysis.overview")}>
+      <section className="radar-column radar-inputs" aria-labelledby="radar-input-title"><div className="radar-column-title"><h2 id="radar-input-title">{t("analysis.inputTitle")}</h2><p>{t("analysis.inputNote")}</p></div><div className="radar-column-body">{inputs.map(({ Icon, id, swatch }) => <article className="radar-input-row" key={id}><Icon className="radar-input-icon" size={37} aria-hidden /><div><h3>{t(`analysis.inputs.${id}`)}</h3><ul><li>{t(`analysis.inputs.${id}1`)}</li><li>{t(`analysis.inputs.${id}2`)}</li></ul></div><div className={`radar-swatch radar-${swatch}`} aria-hidden /></article>)}</div></section>
+      <section className="radar-column radar-analysis" aria-labelledby="radar-analysis-title"><div className="radar-column-title"><h2 id="radar-analysis-title">{t("analysis.processTitle")}</h2></div><div className="radar-column-body radar-analysis-body"><div className="radar-analysis-grid"><div className="radar-stage"><h3>{t("analysis.stage1")}</h3><div className="radar-stage-card"><Settings2 size={28} aria-hidden /><span>{t("analysis.stage1a")}</span></div><div className="radar-stage-card"><MapPinned size={28} aria-hidden /><span>{t("analysis.stage1b")}</span></div><div className="radar-stage-card"><Layers3 size={28} aria-hidden /><span>{t("analysis.stage1c")}</span></div></div><div className="radar-stage"><h3>{t("analysis.stage2")}</h3><div className="radar-stage-card radar-blue"><BrainCircuit size={28} aria-hidden /><span><strong>CNN / U-Net</strong> {t("analysis.stage2a")}</span></div><div className="radar-stage-card radar-purple"><BrainCircuit size={28} aria-hidden /><span><strong>XGBoost / LightGBM</strong> {t("analysis.stage2b")}</span></div><div className="radar-stage-card radar-green"><BrainCircuit size={28} aria-hidden /><span><strong>LSTM / Transformer</strong> {t("analysis.stage2c")}</span></div></div><div className="radar-stage radar-fusion-stage"><h3>{t("analysis.stage3")}</h3><div className="radar-fusion-symbol" aria-hidden>◯<span>◯</span><i>◯</i></div><strong>{t("analysis.fusion")}</strong><p>{t("analysis.fusionText")}</p></div></div><div className="radar-assessment"><BrainCircuit size={38} aria-hidden /><div><strong>{t("analysis.model")}</strong><p>{t("analysis.modelText")}</p></div></div><p className="radar-model-note">{t("analysis.modelNote")}</p></div></section>
+      <section className="radar-column radar-results" aria-labelledby="radar-output-title"><div className="radar-column-title"><h2 id="radar-output-title">{t("analysis.outputTitle")}</h2></div><div className="radar-column-body"><article className="radar-output"><div className="radar-risk-map" role="img" aria-label={t("analysis.riskImage")} /><h3>{t("analysis.riskMap")}</h3><p>{t("analysis.riskMapText")}</p></article><article className="radar-output"><RouteIllustration t={t} /><h3>{t("analysis.route")}</h3><p>{t("analysis.routeText")}</p></article><article className="radar-output radar-alert"><Bell size={42} aria-hidden /><div><h3>{t("analysis.alert")}</h3><p>{t("analysis.alertText")}</p></div></article></div></section>
     </main>
-    <div className="radar-bottom"><section className="radar-workflow-panel" aria-labelledby="radar-workflow-title"><h2 id="radar-workflow-title">ลำดับการทำงานของระบบ <span>(Workflow)</span></h2><ol className="radar-workflow" aria-label="ลำดับการทำงานของระบบ">{steps.map(({ title, detail }, index) => <li key={title}><div className="radar-step-icon">{index + 1}</div><h3>{title}</h3><p>{detail}</p></li>)}</ol></section><section className="radar-benefits" aria-labelledby="radar-benefits-title"><h2 id="radar-benefits-title">ประโยชน์ของระบบ</h2><ul><li><Check aria-hidden />ระบุพื้นที่ที่ควรตรวจล่วงหน้า</li><li><Check aria-hidden />ช่วยวางแผนเฝ้าระวังและจัดสรรกำลัง</li><li><Check aria-hidden />ลดความเสี่ยงในพื้นที่ควบคุม</li><li><Check aria-hidden />ใช้กับพื้นที่กว้างโดยไม่ต้องพึ่งกล้องหรือวิดีโอ</li></ul></section></div>
-    <footer className="radar-footer"><ShieldCheck size={22} aria-hidden /><p><strong>ขอบเขตหน้านี้:</strong> เป็นหน้าแนวคิดเพื่อให้ตรวจ UX/UI ยังไม่เชื่อม API ไม่ฝึกโมเดล ไม่คำนวณคะแนน และไม่ส่งการแจ้งเตือนจริง <Link href="/">กลับหน้าแรก</Link></p></footer>
+    <div className="radar-bottom"><section className="radar-workflow-panel" aria-labelledby="radar-workflow-title"><h2 id="radar-workflow-title">{t("analysis.workflowTitle")}</h2><ol className="radar-workflow" aria-label={t("analysis.workflowTitle")}>{steps.map((id, index) => <li key={id}><div className="radar-step-icon">{index + 1}</div><h3>{t(`analysis.steps.${id}`)}</h3><p>{t(`analysis.steps.${id}Text`)}</p></li>)}</ol></section><section className="radar-benefits" aria-labelledby="radar-benefits-title"><h2 id="radar-benefits-title">{t("analysis.benefitsTitle")}</h2><ul><li><Check aria-hidden />{t("analysis.benefit1")}</li><li><Check aria-hidden />{t("analysis.benefit2")}</li><li><Check aria-hidden />{t("analysis.benefit3")}</li><li><Check aria-hidden />{t("analysis.benefit4")}</li></ul></section></div>
+    <footer className="radar-footer"><ShieldCheck size={22} aria-hidden /><p><strong>{t("analysis.scopeStrong")}</strong> {t("analysis.scope")} <Link href="/">{t("common.backHome")}</Link></p></footer>
   </div></div>;
 }

@@ -16,9 +16,10 @@ from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import HTTPRedirectHandler, Request, build_opener
 
-from . import mm_dataset, multimodal, run, train_multimodal
+from . import hotspot_dataset, mm_dataset, multimodal, run, train_multimodal
 
-REASON_LABELS = {"photos": "รูปจากผู้แจ้ง", "text": "เรื่องที่เล่า", "satellite": "ภาพดาวเทียม"}
+REASON_LABELS = {"photos": "รูปจากผู้แจ้ง", "text": "เรื่องที่เล่า", "satellite": "ภาพดาวเทียม",
+                 "hotspots": "ประวัติจุดความร้อนจากดาวเทียม"}
 POST_CHUNK = 200
 
 
@@ -117,6 +118,8 @@ def main(argv=None):
             raise ValueError("ไฟล์โมเดลไม่ตรงกับ model_sha256 ในรายงาน")
         if report["signal_keys"] != list(mm_dataset.SIGNAL_KEYS):
             raise ValueError("ชุดสัญญาณของโมเดลไม่ตรงกับโค้ดปัจจุบัน")
+        if report.get("hotspot_step_features") != list(hotspot_dataset.STEP_FEATURES):
+            raise ValueError("โมเดลนี้เทรนก่อนมีข้อมูลจุดความร้อน หรือรูปแบบไม่ตรงกับโค้ดปัจจุบัน กรุณาเทรนใหม่")
         records, texts, sats = multimodal.load(a.reports), multimodal.load(a.text), multimodal.load(a.satellite)
         if a.post and any(r.get("origin") == "synthetic" for r in records + texts + sats):
             raise ValueError("ห้ามส่งคะแนนที่ใช้ข้อมูลจำลอง")

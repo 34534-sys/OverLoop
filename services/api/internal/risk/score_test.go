@@ -21,7 +21,7 @@ func TestScoreIsBoundedAndMonotonic(t *testing.T) {
 	var sigs []Signal
 	prev := 0
 	for i := range 40 {
-		sigs = append(sigs, Signal{Kind: KindWeightGap, At: days(float64(i % 20)), Strength: 1, Reason: "น้ำหนักหาย"})
+		sigs = append(sigs, Signal{Kind: KindDocMismatch, At: days(float64(i % 20)), Strength: 1, Reason: "ใบกำกับไม่ตรงกับทะเบียน"})
 		r := Score(sigs, nil, now)
 		if r.Score < prev || r.Score > 100 {
 			t.Fatalf("step %d: %d after %d", i, r.Score, prev)
@@ -124,5 +124,26 @@ func TestEveryKindHasAThaiLabel(t *testing.T) {
 		if Label(k) == "" || Label(k) == k {
 			t.Errorf("%s has no Thai label", k)
 		}
+	}
+}
+
+func TestAirAndSmellSignalsCountModestlyWithTheirReasons(t *testing.T) {
+	air := Score([]Signal{{Kind: KindAir, At: days(1), Strength: 0.6, Night: true,
+		Reason: "PM2.5 สถานีบ้านทดสอบ พุ่งตอนกลางคืน 3.1 เท่าของปกติ"}}, nil, now)
+	if air.Score == 0 || len(air.Reasons) != 1 || air.Reasons[0].Kind != KindAir ||
+		!strings.Contains(air.Reasons[0].Text, "3.1 เท่าของปกติ") || air.Reasons[0].Label != Label(KindAir) {
+		t.Fatalf("air %+v", air)
+	}
+	report := Score([]Signal{{Kind: KindReport, At: days(1), Strength: 0.6}}, nil, now)
+	if air.Score >= report.Score {
+		t.Fatalf("one air spike (%d) should weigh less than one citizen report (%d)", air.Score, report.Score)
+	}
+	smell := Score([]Signal{{Kind: KindSmell, At: days(1), Strength: 0.6, Reason: "ประชาชน 3 รายแจ้งกลิ่นเหม็น"}}, nil, now)
+	if smell.Score == 0 || smell.Reasons[0].Kind != KindSmell {
+		t.Fatalf("smell %+v", smell)
+	}
+	both := Score([]Signal{{Kind: KindAir, At: days(1), Strength: 0.6}, {Kind: KindSmell, At: days(1), Strength: 0.6}}, nil, now)
+	if both.Score <= air.Score || both.Score <= smell.Score {
+		t.Fatalf("independent air and smell evidence should add up: %d vs %d / %d", both.Score, air.Score, smell.Score)
 	}
 }

@@ -349,9 +349,7 @@ body {
   font-family: inherit;
 }
 
-/* Print: lot Waste Tag on A6, item tags on 50×30 mm thermal labels (named pages). */
-@page wastetag { size: A6; margin: 0; }
-@page itemlabel { size: 50mm 30mm; margin: 0; }
+/* Print: the help manual and case evidence on A4. */
 @page manual { size: A4; margin: 12mm; }
 @media print {
   body { background: #fff !important; }
@@ -361,6 +359,4 @@ body {
     --bg: #fff; --surface: #fff; --surface-2: #f1f5f2; --border: #cfd8d2; --text: #111; --muted: #444;
     --brand: #116b50; --brand-strong: #0a513c; --brand-soft: #e3f1ea; --on-brand: #fff;
   }
-  .print-wastetag { page: wastetag; }
-  .print-itemlabel { page: itemlabel; break-after: page; }
 }

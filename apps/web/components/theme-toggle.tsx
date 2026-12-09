@@ -2,6 +2,7 @@
 
 import { Moon, Sun } from "lucide-react";
 import { useSyncExternalStore } from "react";
+import { useT } from "@/lib/i18n/client";
 
 type Theme = "light" | "dark";
 
@@ -25,8 +26,10 @@ function subscribe(cb: () => void) {
 }
 
 /** Light/dark switch: starts from the system setting, remembers the person's choice. */
-export function ThemeToggle({ className = "" }: { className?: string }) {
+/** compact: icon only on small screens (the name stays for screen readers). */
+export function ThemeToggle({ className = "", compact = false }: { className?: string; compact?: boolean }) {
   const theme = useSyncExternalStore(subscribe, current, () => "light" as Theme);
+  const t = useT();
 
   function toggle() {
     const next: Theme = current() === "dark" ? "light" : "dark";
@@ -40,7 +43,7 @@ export function ThemeToggle({ className = "" }: { className?: string }) {
     <button type="button" onClick={toggle}
       className={`inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-[12px] border border-line bg-surface px-3 text-sm font-semibold text-ink transition hover:bg-surface-2 ${className}`}>
       {dark ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}
-      {dark ? "โหมดสว่าง" : "โหมดมืด"}
+      <span className={compact ? "sr-only sm:not-sr-only" : undefined}>{dark ? t("theme.light") : t("theme.dark")}</span>
     </button>
   );
 }

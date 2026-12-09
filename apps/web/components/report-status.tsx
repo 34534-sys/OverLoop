@@ -1,43 +1,72 @@
 import Link from "next/link";
 import { getReportStatus } from "@/lib/server-api";
+import { formatDay } from "@/lib/format";
+import type { TKey } from "@/lib/i18n";
+import { getI18n } from "@/lib/i18n/server";
+import { outcomeText } from "@/lib/case-words";
+import { UpdateCard } from "./update-card";
 
-const STEPS = [
-  { id: "received", title: "รับเรื่องแล้ว", text: "เรื่องถึงเจ้าหน้าที่ในจังหวัดแล้ว" },
-  { id: "reviewing", title: "เจ้าหน้าที่กำลังดำเนินการ", text: "ดูหลักฐาน หรือลงพื้นที่ตรวจ" },
-  { id: "closed", title: "ปิดเรื่อง", text: "เจ้าหน้าที่ตรวจและบันทึกผลแล้ว" },
-] as const;
+const STEPS = ["received", "reviewing", "inspecting", "closed"] as const;
+const KINDS = ["burning", "dumping", "truck", "smell"];
 
-/** Public follow-up for one reference code: status only, no place, story or photos. */
+/**
+ * Public follow-up for one reference code: how far the case got (by day), the outcome in neutral
+ * words, and officers' messages. No place, story, photos, officer names or factory names.
+ */
 export async function ReportStatus({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const r = await getReportStatus(code);
+  const [r, { t, locale }] = await Promise.all([getReportStatus(code), getI18n()]);
   if (r === undefined) {
-    return <div className="card space-y-2 p-6 text-center" role="status"><p className="text-lg font-semibold">ตรวจสถานะไม่ได้ชั่วคราว</p><p className="text-base text-muted">กรุณาลองใหม่ภายหลัง</p></div>;
+    return <div className="card space-y-2 p-6 text-center" role="status"><p className="text-lg font-semibold">{t("status.down")}</p><p className="text-base text-muted">{t("common.tryLater")}</p></div>;
   }
   if (r === null) {
-    return <div className="card space-y-3 p-6 text-center" role="status"><p className="text-lg font-semibold">ไม่พบรหัส {decodeURIComponent(code)}</p><p className="text-base text-muted">ตรวจตัวอักษรอีกครั้ง รหัสขึ้นต้นด้วย RP-</p><Link href="/" className="btn-ghost">กลับหน้าแรก</Link></div>;
+    return <div className="card space-y-3 p-6 text-center" role="status"><p className="text-lg font-semibold">{t("status.notFound", { code: decodeURIComponent(code) })}</p><p className="text-base text-muted">{t("status.notFoundText")}</p><Link href="/" className="btn-ghost">{t("common.backHome")}</Link></div>;
   }
-  const at = STEPS.findIndex((s) => s.id === r.status);
-  const day = new Date(r.created_on).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "numeric" });
+  const at = STEPS.indexOf(r.status);
+  const day = formatDay(r.created_on, locale);
+  const reachedOn = (s: (typeof STEPS)[number]) => r.progress?.find((p) => p.stage === s)?.on;
+  const outcome = outcomeText(t, locale, r.outcome, r.findings);
+  const updates = r.updates ?? [];
+  // The API's kind_label is Thai; known kinds use the dictionary so English reads naturally.
+  const kind = KINDS.includes(r.kind) ? t(`reportFlow.kinds.${r.kind}` as TKey) : r.kind_label;
   return (
     <div className="space-y-5">
       <header className="space-y-1">
-        <p className="text-sm font-semibold text-signal">เรื่องที่แจ้ง</p>
+        <p className="text-sm font-semibold text-signal">{t("status.kicker")}</p>
         <h1 className="mono-code text-[28px] text-brand-strong">{r.code}</h1>
-        <p className="text-base text-muted">{r.kind_label} · จ.{r.province} · แจ้งเมื่อ {day}</p>
+        <p className="text-base text-muted">{t("status.line", { kind, province: r.province, day })}</p>
       </header>
-      <ol className="space-y-0" aria-label="ความคืบหน้า">
+      <ol className="space-y-0" aria-label={t("status.progress")}>
         {STEPS.map((s, i) => (
-          <li key={s.id} className="flex gap-3" aria-current={i === at ? "step" : undefined}>
+          <li key={s} className="flex gap-3" aria-current={i === at ? "step" : undefined}>
             <span className="flex flex-col items-center">
               <span className={`h-7 w-7 rounded-full ${i < at ? "bg-success" : i === at ? "border-4 border-signal-soft bg-signal" : "border-[3px] border-line"}`} aria-hidden />
               {i < STEPS.length - 1 && <span className={`w-[3px] flex-1 ${i < at ? "bg-success" : "bg-line"}`} style={{ minHeight: 28 }} aria-hidden />}
             </span>
-            <span className="pb-4"><strong className={`block ${i <= at ? "text-brand-strong" : "text-muted"}`}>{s.title}</strong><span className="text-sm text-muted">{s.text}</span></span>
+            <span className="pb-4">
+              <strong className={`block ${i <= at ? "text-brand-strong" : "text-muted"}`}>{t(`status.${s}`)}</strong>
+              <span className="block text-sm text-muted">{t(`status.${s}Text`)}</span>
+              {i <= at && reachedOn(s) && <span className="block text-sm font-semibold text-muted">{t("status.stepOn", { day: formatDay(reachedOn(s)!, locale) })}</span>}
+            </span>
           </li>
         ))}
       </ol>
-      <p className="rounded-[12px] bg-surface-2 p-3 text-sm text-muted">เพื่อความปลอดภัยของผู้แจ้ง หน้านี้ไม่แสดงตำแหน่ง รูป หรือเรื่องที่เล่า</p>
+      {outcome && (
+        <section className="space-y-1 rounded-[14px] border border-line bg-surface p-4" aria-labelledby="status-outcome">
+          <h2 id="status-outcome" className="text-sm font-semibold text-muted">{t("status.outcomeTitle")}</h2>
+          <p className="text-base font-semibold text-brand-strong">{outcome}</p>
+        </section>
+      )}
+      {updates.length > 0 && (
+        <section className="space-y-2" aria-labelledby="status-updates">
+          <h2 id="status-updates" className="text-lg font-bold">{t("status.updatesTitle")}</h2>
+          <ul className="space-y-2">
+            {updates.map((u, i) => <UpdateCard key={i} update={u} t={t} locale={locale} />)}
+          </ul>
+        </section>
+      )}
+      <p className="rounded-[12px] bg-surface-2 p-3 text-sm text-muted">{t("status.privacy")}</p>
     </div>
   );
 }
+

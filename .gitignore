@@ -1,5 +1,5 @@
 bin/
-target/
+services/vision/target/
 node_modules/
 .next/
 .env

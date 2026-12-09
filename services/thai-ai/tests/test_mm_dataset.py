@@ -97,6 +97,58 @@ class MultimodalDatasetTest(unittest.TestCase):
                                             [self.report], [], [], self.root / "photos", self.root / "chips")
         self.assertEqual([e["report_code"] for e in rows], ["R1"])
 
+    def hot(self, acquired, available, **over):
+        row = {"cell_di": 0, "cell_dj": 0, "acquired_at": acquired, "available_at": available, "confidence": "nominal",
+               "frp": 2.5, "night": True, "distance_m": 200.0, "facility_m": 800.0, "facility_type": "105",
+               "facilities_5km": 1}
+        row.update(over)
+        return row
+
+    def test_hotspots_known_before_opening_become_a_sequence(self):
+        self.report["hotspots"] = [self.hot("2026-02-20T18:30:00Z", "2026-02-20T21:00:00Z"),
+                                   self.hot("2026-02-28T18:30:00Z", "2026-02-28T21:00:00Z", cell_di=1)]
+        ex = self.build(case())
+        self.assertIn("hotspots", ex["inputs"])
+        seq, n = ex["hotspot"]
+        self.assertEqual(n, 2)
+        self.assertIsNone(ex["aux_hotspot"])
+
+    def test_hotspot_stored_after_opening_is_late_and_future_is_ignored(self):
+        self.report["hotspots"] = [self.hot("2026-03-01T18:30:00Z", "2026-03-02T03:00:00Z"),
+                                   self.hot("2026-03-05T18:30:00Z", "2026-03-05T21:00:00Z")]
+        ex = self.build(case())
+        self.assertIsNone(ex["hotspot"])
+        self.assertNotIn("hotspots", ex["inputs"])
+        self.assertIn("hotspots", ex["dropped_late"])
+
+    def test_far_hotspots_alone_leave_the_slot_empty(self):
+        self.report["hotspots"] = [self.hot("2026-02-20T18:30:00Z", "2026-02-20T21:00:00Z", distance_m=2500.0)]
+        ex = self.build(case())
+        self.assertIsNone(ex["hotspot"])
+        self.assertEqual(ex["dropped_late"], [])
+
+    def test_batch_carries_the_hotspot_sequence_and_mask(self):
+        self.report["hotspots"] = [self.hot("2026-02-20T18:30:00Z", "2026-02-20T21:00:00Z")]
+        with_hot = self.build(case())
+        self.report["hotspots"] = []
+        without = self.build(case())
+        # photos in setUp are not real JPEGs, so build the batch without them
+        with_hot["photos"], without["photos"] = [], []
+        b = mm_dataset.to_batch([with_hot, without], True, [0.0] * len(mm_dataset.SIGNAL_KEYS),
+                                [1.0] * len(mm_dataset.SIGNAL_KEYS))
+        self.assertEqual(b["hotspot_mask"].tolist(), [True, False])
+        self.assertEqual(b["hotspot_len"].tolist(), [1, 0])
+        self.assertFalse(b["aux_hotspot_mask"].any())
+
+    def test_new_signal_kinds_do_not_break_the_signal_vector(self):
+        sigs = [{"kind": "smell_cluster", "occurred_at": "2026-02-28T00:00:00Z", "available_at": "2026-02-28T01:00:00Z",
+                 "strength": 0.8, "night": True, "distance_m": 300.0, "source_ref": "sc1"},
+                {"kind": "some_future_kind", "occurred_at": "2026-02-28T00:00:00Z", "strength": 1.0, "night": False,
+                 "distance_m": None, "source_ref": "x"}]
+        f = features.at(sigs, datetime(2026, 3, 2, tzinfo=timezone.utc))
+        ex = self.build(case(features=f))
+        self.assertEqual(len(ex["signals"]), len(mm_dataset.SIGNAL_KEYS))
+
     def test_case_row_carries_case_code(self):
         record = {"report_code": "R1", "case_code": "CS-9", "site": "c:A", "outcome": "unknown",
                   "training_target": None, "score_at_open": 40, "created_at": CREATED,

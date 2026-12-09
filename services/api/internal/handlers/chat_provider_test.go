@@ -41,23 +41,23 @@ func TestChatUsesPathummaFirstThenGemini(t *testing.T) {
 	s, c := newTestServer(t)
 	geminiCalls := 0
 	s.ChatProviders = []chatProvider{
-		&fakeChat{name: "pathumma", answer: "ถอดแบตแล้วแยกใส่ถุงกันไฟ"},
+		&fakeChat{name: "pathumma", answer: "แจ้งได้ที่ /report พร้อมรูปและหมุด"},
 		&fakeChat{name: "gemini", answer: "x", called: &geminiCalls},
 	}
-	if got := askChat(t, s, c, "แบตเตอรี่เก่าทิ้งยังไงดี"); got.Source != "ai" || got.Provider != "pathumma" || geminiCalls != 0 {
+	if got := askChat(t, s, c, "เห็นคนเผาขยะ แจ้งยังไง"); got.Source != "ai" || got.Provider != "pathumma" || geminiCalls != 0 {
 		t.Errorf("pathumma answer = %+v, gemini calls %d", got, geminiCalls)
 	}
 
 	s.ChatProviders = []chatProvider{
 		&fakeChat{name: "pathumma", err: errors.New("down")},
-		&fakeChat{name: "gemini", answer: "สำรองข้อมูลแล้วรีเซ็ตเครื่อง"},
+		&fakeChat{name: "gemini", answer: "ดูแผนที่ที่ /radar"},
 	}
-	if got := askChat(t, s, c, "มือถือเก่าทำอะไรก่อนส่ง"); got.Provider != "gemini" || got.Answer == "" {
+	if got := askChat(t, s, c, "แผนที่เรดาร์ดูยังไง"); got.Provider != "gemini" || got.Answer == "" {
 		t.Errorf("fallback to gemini = %+v", got)
 	}
 
 	s.ChatProviders = []chatProvider{&fakeChat{name: "pathumma", err: errors.New("down")}, &fakeChat{name: "gemini", answer: "  "}}
-	if got := askChat(t, s, c, "แบตเตอรี่บวมทำยังไง"); got.Source != "guide" || !strings.Contains(got.Answer, "ห้ามกด") {
+	if got := askChat(t, s, c, "สารเคมีรั่วทำยังไง"); got.Source != "guide" || !strings.Contains(got.Answer, "ออกห่าง") {
 		t.Errorf("all providers failing should fall back to the guide: %+v", got)
 	}
 }
@@ -66,14 +66,14 @@ func TestChatUsesPathummaFirstThenGemini(t *testing.T) {
 func TestChatAnswersAreFiltered(t *testing.T) {
 	s, c := newTestServer(t)
 	s.ChatProviders = []chatProvider{&fakeChat{name: "pathumma",
-		answer: "โทร 081-234-5678 หรือ 02 123 4567 ดูที่ https://evil.example/x และ /guide/battery ได้เลย " + strings.Repeat("ก", 2000)}}
-	got := askChat(t, s, c, "แบตเตอรี่เก่าทิ้งยังไงดี")
+		answer: "โทร 081-234-5678 หรือ 02 123 4567 ดูที่ https://evil.example/x และ /report ได้เลย " + strings.Repeat("ก", 2000)}}
+	got := askChat(t, s, c, "เห็นคนเผาขยะ แจ้งยังไง")
 	for _, bad := range []string{"081-234-5678", "02 123 4567", "evil.example"} {
 		if strings.Contains(got.Answer, bad) {
 			t.Errorf("answer still contains %q", bad)
 		}
 	}
-	if !strings.Contains(got.Answer, "/guide/battery") {
+	if !strings.Contains(got.Answer, "/report") {
 		t.Error("internal links should stay")
 	}
 	if n := len([]rune(got.Answer)); n > 1200 {

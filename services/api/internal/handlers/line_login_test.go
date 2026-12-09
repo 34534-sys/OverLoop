@@ -7,7 +7,7 @@ import (
 	"ecocycle/api/internal/auth"
 )
 
-// LINE login creates its own citizen card, found again by its Supabase id, and is never
+// LINE login creates its own citizen account, found again by its Supabase id, and is never
 // linked to (or promoted as) another account, even if a token somehow carried an email/phone.
 func TestLineLoginCreatesItsOwnCitizen(t *testing.T) {
 	pool := testDB(t)
@@ -22,8 +22,8 @@ func TestLineLoginCreatesItsOwnCitizen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.Role != "citizen" || u.DisplayName != "ป้าสมศรี" || u.Email != nil || u.MemberCode == "EC-7K3P9Q" {
-		t.Errorf("LINE user = role %s name %q email %v code %s", u.Role, u.DisplayName, u.Email, u.MemberCode)
+	if u.Role != "citizen" || u.DisplayName != "ป้าสมศรี" || u.Email != nil || u.Phone != nil {
+		t.Errorf("LINE user = role %s name %q email %v phone %v", u.Role, u.DisplayName, u.Email, u.Phone)
 	}
 	var provider string
 	if err := pool.QueryRow(ctx, `SELECT login_provider FROM users WHERE id=$1`, u.ID).Scan(&provider); err != nil || provider != "line" {
@@ -31,7 +31,7 @@ func TestLineLoginCreatesItsOwnCitizen(t *testing.T) {
 	}
 	again, err := s.ensureUser(ctx, auth.Identity{AuthUID: uid, Provider: "line", Name: "ชื่อใหม่", Verified: true})
 	if err != nil || again.ID != u.ID {
-		t.Errorf("second LINE login should return the same card: %v %v", again, err)
+		t.Errorf("second LINE login should return the same account: %v %v", again, err)
 	}
 
 	// The seeded citizen with that phone keeps its own auth link.
@@ -54,8 +54,8 @@ func TestLineLoginCreatesItsOwnCitizen(t *testing.T) {
 // Only LINE accounts may lack both phone and email.
 func TestOnlyLineAccountsMayHaveNoContact(t *testing.T) {
 	pool := testDB(t)
-	if _, err := pool.Exec(context.Background(), `INSERT INTO users (auth_uid, member_code, role) VALUES ($1,$2,'citizen')`,
-		"sb:x-"+uniqDigits(8), "EC-N"+uniqDigits(5)); err == nil {
+	if _, err := pool.Exec(context.Background(), `INSERT INTO users (auth_uid, role) VALUES ($1,'citizen')`,
+		"sb:x-"+uniqDigits(8)); err == nil {
 		t.Error("a non-LINE account without phone or email was accepted")
 	}
 }

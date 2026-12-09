@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional
 ACTIONS = {"goto", "click", "fill", "select", "upload", "scroll", "wait"}
 NEEDS_TARGET = {"click", "fill", "select", "upload"}
 TARGET_KEYS = ({"role", "name"}, {"role", "name", "exact"}, {"role"}, {"label"}, {"text"})
-LOGINS = {None, "citizen", "staff"}
+LOGINS = {None, "citizen", "officer"}
 
 
 class ScriptError(ValueError):
@@ -42,7 +42,7 @@ def parse_clip(data: Dict[str, Any]) -> Clip:
     if not re.fullmatch(r"[a-z][a-z0-9-]{1,30}", str(cid)):
         raise ScriptError(f"bad clip id {cid!r}")
     if data.get("login") not in LOGINS:
-        raise ScriptError(f"login must be one of citizen, staff or null, not {data.get('login')!r}")
+        raise ScriptError(f"login must be one of citizen, officer or null, not {data.get('login')!r}")
     raw_steps = data.get("steps") or []
     if not raw_steps:
         raise ScriptError("a clip needs at least one step")

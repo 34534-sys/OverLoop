@@ -8,10 +8,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-
 	"ecocycle/api/internal/areas"
 	"ecocycle/api/internal/httpx"
+	"ecocycle/api/internal/sentinel"
 )
 
 // satelliteSignalIn is an observation produced from real before/after imagery.
@@ -70,26 +69,15 @@ func (s *Server) createSatelliteSignal(w http.ResponseWriter, r *http.Request) e
 		"before_id": in.BeforeID, "after_id": in.AfterID, "index": in.Index,
 		"delta": in.Delta, "cloud_cover": in.CloudCover, "resolution_m": in.ResolutionM,
 	})
-	var id string
-	err = s.DB.QueryRow(r.Context(), `INSERT INTO signals (kind, facility_id, cell_key, location, province, occurred_at,
-		strength, distance_m, reason_th, evidence, model, source_ref)
-	SELECT 'satellite_change', f.id, CASE WHEN f.id IS NULL THEN radar_cell($1,$2) END,
-		ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, $3, $4, $5,
-		CASE WHEN f.id IS NULL THEN NULL ELSE f.dist END,
-		'ภาพดาวเทียมพบการเปลี่ยนแปลงของพื้นที่ ต้องตรวจสอบหลักฐานเพิ่มเติม', $6, $7, $8
-	FROM (SELECT 1) one
-	LEFT JOIN LATERAL (
-		SELECT x.id, ST_Distance(x.location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography) AS dist FROM facilities x
-		WHERE x.status='listed' AND ST_DWithin(x.location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, 1000)
-		ORDER BY x.location <-> ST_SetSRID(ST_MakePoint($2,$1),4326)::geography LIMIT 1) f ON true
-	ON CONFLICT (kind, source_ref) DO NOTHING RETURNING id`,
-		in.Lat, in.Lng, area.Province, in.ObservedAt, in.Strength, evidence, in.Processor, in.SourceRef).Scan(&id)
-	if errors.Is(err, pgx.ErrNoRows) {
-		httpx.JSON(w, http.StatusOK, map[string]any{"created": false, "source_ref": in.SourceRef})
-		return nil
-	}
+	id, created, err := sentinel.Store(r.Context(), s.DB, sentinel.Observation{Lat: in.Lat, Lng: in.Lng,
+		Province: area.Province, ObservedAt: in.ObservedAt, Strength: in.Strength, Evidence: evidence,
+		Model: in.Processor, SourceRef: in.SourceRef})
 	if err != nil {
 		return err
+	}
+	if !created {
+		httpx.JSON(w, http.StatusOK, map[string]any{"created": false, "source_ref": in.SourceRef})
+		return nil
 	}
 	httpx.JSON(w, http.StatusCreated, map[string]any{"created": true, "id": id, "source_ref": in.SourceRef})
 	return nil

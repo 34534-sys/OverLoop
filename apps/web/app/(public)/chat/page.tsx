@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@/components/page-header";
 import { ChatAssistant } from "@/components/chat-assistant";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "ถาม Over-Loop เรื่องขยะอิเล็กทรอนิกส์",
-  description: "ถามวิธีเตรียมอุปกรณ์ การคัดแยก และทางเลือกใช้ต่อ ซ่อม หรือรีไซเคิล",
-  alternates: { canonical: "/chat" },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("chat.metaTitle"), description: t("chat.metaDescription"), alternates: { canonical: "/chat" } };
+}
 
-export default function ChatPage() {
+export default async function ChatPage() {
+  const { t } = await getI18n();
   return <div className="mx-auto max-w-3xl space-y-6 px-4 pt-8">
-    <PageHeader kicker="ผู้ช่วยตอบคำถาม" title="ถาม Over-Loop" description="ผู้ช่วยตอบคำถามเรื่องการจัดการอุปกรณ์อิเล็กทรอนิกส์" />
+    <PageHeader t={t} kicker={t("chat.kicker")} title={t("chat.title")} description={t("chat.description")} />
     <ChatAssistant />
   </div>;
 }

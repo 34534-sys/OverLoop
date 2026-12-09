@@ -30,10 +30,10 @@ async function loadMe(): Promise<User | null> {
 }
 
 function authError(message: string): never {
-  // Supabase messages are English; show a Thai one for the common cases.
+  // Supabase messages are English; the common cases get a code the UI words per language (lib/i18n/errors.ts).
   const m = message.toLowerCase();
-  if (m.includes("expired") || m.includes("invalid")) throw new ApiError(400, "bad_code", "รหัสไม่ถูกต้องหรือหมดอายุ กรุณาขอรหัสใหม่");
-  if (m.includes("rate") || m.includes("seconds")) throw new ApiError(429, "rate_limited", "ขอรหัสถี่เกินไป กรุณารอสักครู่แล้วลองใหม่");
+  if (m.includes("expired") || m.includes("invalid")) throw new ApiError(400, "bad_code", "รหัสไม่ถูกต้องหรือหมดอายุ กรุณาขอรหัสใหม่", true);
+  if (m.includes("rate") || m.includes("seconds")) throw new ApiError(429, "rate_limited", "ขอรหัสถี่เกินไป กรุณารอสักครู่แล้วลองใหม่", true);
   throw new ApiError(400, "auth", message);
 }
 

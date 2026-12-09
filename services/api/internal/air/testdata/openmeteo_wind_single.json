@@ -1,0 +1,31 @@
+{
+ "latitude": 13.743409,
+ "longitude": 100.495865,
+ "generationtime_ms": 0.03933906555175781,
+ "utc_offset_seconds": 0,
+ "timezone": "GMT",
+ "timezone_abbreviation": "GMT",
+ "elevation": 5.0,
+ "hourly_units": {
+  "time": "iso8601",
+  "wind_speed_10m": "m/s",
+  "wind_direction_10m": "\u00b0"
+ },
+ "hourly": {
+  "time": [
+   "2026-12-08T00:00",
+   "2026-12-08T01:00",
+   "2026-12-08T02:00"
+  ],
+  "wind_speed_10m": [
+   1.0,
+   0.5,
+   0.68
+  ],
+  "wind_direction_10m": [
+   270,
+   276,
+   253
+  ]
+ }
+}

@@ -15,7 +15,7 @@ const targets = [
   { key: "c:13.720,101.230", province: "ฉะเชิงเทรา", lat: 13.72, lng: 101.23, score: 86, signal_count: 5, last_signal_at: "2026-12-05T20:00:00Z",
     reasons: [{ kind: "hotspot", label: "จุดความร้อนจากดาวเทียม", points: 30, text: "พบจุดความร้อน 3 วัน ใน 90 วัน" }, { kind: "report", label: "ประชาชนแจ้งเหตุ", points: 20, text: "2 ครั้ง" }] },
   { key: "f:11111111-1111-4111-8111-111111111111", province: "ฉะเชิงเทรา", lat: 13.6, lng: 101.1, score: 52, signal_count: 2, last_signal_at: "2026-12-04T00:00:00Z",
-    reasons: [{ kind: "weight_gap", label: "น้ำหนักขยะหายระหว่างทาง", points: 25, text: "1 ครั้ง" }],
+    reasons: [{ kind: "doc_mismatch", label: "ใบกำกับ/ใบอนุญาตที่ตรวจไม่ตรงกับทะเบียน กรอ.", points: 15, text: "1 ครั้ง" }],
     facility: { id: "11111111-1111-4111-8111-111111111111", reg_no: "T1", name: "บริษัท ก", type_code: "105", accepts_hazardous: false, status: "listed" }, active_case: "CSABC234" },
 ];
 
@@ -70,17 +70,18 @@ test("an API error is shown, not an empty queue", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/ไม่มีสิทธิ์/);
 });
 
-test("case actions offer only the allowed next steps and send a note", async () => {
+test("case actions leave results to the field form and send a note", async () => {
   const onChange = vi.fn();
-  api.mockResolvedValueOnce({ code: "CS1", status: "not_found" });
+  api.mockResolvedValueOnce({ code: "CS1", status: "closed" });
   render(<CaseActions code="CS1" status="inspecting" onChange={onChange} />);
   const names = screen.getAllByRole("button").map((b) => b.textContent);
-  expect(names).toEqual(["พบการกระทำผิด", "ไม่พบ", "ปิดเคส"]);
-  fireEvent.change(screen.getByLabelText(/บันทึกจากการลงพื้นที่/), { target: { value: "ไม่พบร่องรอยการเผา" } });
-  fireEvent.click(screen.getByRole("button", { name: "ไม่พบ" }));
+  expect(names).toEqual(["ปิดเคส"]);
+  expect(screen.getByText(/บันทึกในส่วน “บันทึกผลลงพื้นที่”/)).toBeTruthy();
+  fireEvent.change(screen.getByLabelText(/บันทึกจากการลงพื้นที่/), { target: { value: "ผู้ร้องขอถอนเรื่อง" } });
+  fireEvent.click(screen.getByRole("button", { name: "ปิดเคส" }));
   await waitFor(() => expect(onChange).toHaveBeenCalled());
   expect(api).toHaveBeenCalledWith("/radar/cases/CS1/events", expect.objectContaining({ method: "POST" }));
-  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ status: "not_found", note: "ไม่พบร่องรอยการเผา" });
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ status: "closed", note: "ผู้ร้องขอถอนเรื่อง" });
 });
 
 test("a closed case has no actions", () => {

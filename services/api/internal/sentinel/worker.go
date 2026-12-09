@@ -133,19 +133,8 @@ func scan(ctx context.Context, db *pgxpool.Pool, python, script string) error {
 		evidence, _ := json.Marshal(map[string]any{"before_id": c.BeforeID, "after_id": c.AfterID,
 			"index": c.Index, "delta": c.Delta, "cloud_cover": c.CloudCover, "resolution_m": c.ResolutionM,
 			"before_preview": c.BeforePreview, "after_preview": c.AfterPreview})
-		_, err = db.Exec(ctx, `INSERT INTO signals (kind, facility_id, cell_key, location, province, occurred_at,
-			strength, distance_m, reason_th, evidence, model, source_ref)
-			SELECT 'satellite_change', f.id, CASE WHEN f.id IS NULL THEN radar_cell($1,$2) END,
-			ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, $3, $4, $5,
-			CASE WHEN f.id IS NULL THEN NULL ELSE f.dist END,
-			'ภาพดาวเทียมพบการเปลี่ยนแปลงของพื้นที่ ต้องตรวจสอบหลักฐานเพิ่มเติม', $6, $7, $8
-			FROM (SELECT 1) one LEFT JOIN LATERAL (
-			SELECT x.id, ST_Distance(x.location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography) AS dist
-			FROM facilities x WHERE x.status='listed' AND ST_DWithin(x.location,
-			ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, 1000)
-			ORDER BY x.location <-> ST_SetSRID(ST_MakePoint($2,$1),4326)::geography LIMIT 1) f ON true
-			ON CONFLICT (kind, source_ref) DO NOTHING`, c.Lat, c.Lng, p.province, c.ObservedAt,
-			c.Strength, evidence, c.Processor, c.SourceRef)
+		_, _, err = Store(ctx, db, Observation{Lat: c.Lat, Lng: c.Lng, Province: p.province, ObservedAt: c.ObservedAt,
+			Strength: c.Strength, Evidence: evidence, Model: c.Processor, SourceRef: c.SourceRef})
 		if err != nil {
 			slog.Warn("Sentinel candidate not stored", "err", err)
 			continue

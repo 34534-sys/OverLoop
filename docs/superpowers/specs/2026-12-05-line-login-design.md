@@ -3,9 +3,9 @@
 Date: 2026-12-05 · Status: approved approach, spec awaiting review
 
 ## Why
-The novice usability test (`docs/USABILITY_REPORT.md`) found that **email-only sign-in** is the biggest barrier
-for older users: many use LINE every day but have no email they check. LINE login lets them get a member card
-(and collect points) with two taps.
+The novice usability test found that **email-only sign-in** is the biggest barrier
+for older users: many use LINE every day but have no email they check. LINE login lets them sign in
+with two taps.
 
 ## Decisions
 - **Approach A:** LINE is added in Supabase as a *custom OIDC provider* (Supabase feature from April 2026).
@@ -17,8 +17,8 @@ for older users: many use LINE every day but have no email they check. LINE logi
   - It is **never linked** to an existing member by email, phone or name. LINE emails are optional and we cannot
     rely on them being verified, so linking by email would allow account takeover.
   - It **never becomes admin**: `ADMIN_EMAILS` applies only to identities with a verified email from email OTP.
-  - Existing members who later sign in with LINE get a second, new card. Merging cards is out of scope (a staff
-    task later, if needed).
+  - Existing users who later sign in with LINE get a second, new account. Merging accounts is out of scope (an
+    admin task later, if needed).
 - **Data kept from LINE:** the display name only (pre-fills `display_name`). No email, no phone, no friends, no
   messages. Scopes requested: `openid profile`.
 
@@ -38,7 +38,7 @@ for older users: many use LINE every day but have no email they check. LINE logi
 **`ensureUser` (`internal/handlers/server.go`)**
 - Lookup by `auth_uid` first (unchanged).
 - If `Provider == "line"` and not found, insert a citizen with `auth_uid`, `login_provider='line'`,
-  `display_name = Name` (trimmed to 60 characters, empty allowed), a new member code, no phone or email, role
+  `display_name = Name` (trimmed to 60 characters, empty allowed), no phone or email, role
   citizen.
 - Never search by email or phone for LINE identities; never apply `ADMIN_EMAILS`.
 
@@ -50,7 +50,7 @@ for older users: many use LINE every day but have no email they check. LINE logi
   - The button calls `supabase.auth.signInWithOAuth({ provider: "custom:line", options: { redirectTo: <site>/login } })`.
     The existing `/login` handler then finishes sign-in and sends the user to their home page as today.
   - Errors are shown in Thai ("เข้าสู่ระบบด้วย LINE ไม่สำเร็จ ลองใหม่ หรือใช้อีเมลแทน").
-- `/me`: members without a phone or email still see their card and QR (check it renders with both empty).
+- The header and workspace show the display name for users without a phone or email.
 - CSP: no change. The flow is full-page redirects; `connect-src` already allows the Supabase URL.
 
 ## 4. Configuration (added to `docs/DEPLOY.md`)
@@ -76,8 +76,8 @@ for older users: many use LINE every day but have no email they check. LINE logi
   - The migration allows a LINE user with no phone or email and still rejects a non-LINE user with neither.
 - **Web (Vitest):** the LINE button appears only when enabled in Supabase mode; clicking it calls
   `signInWithOAuth` with `custom:line` and the `/login` redirect; the failure message is Thai.
-- **Manual, after configuration:** sign in with a real LINE account on a phone, check the member card shows the
-  LINE name, sign out and in again (same card).
+- **Manual, after configuration:** sign in with a real LINE account on a phone, check the header shows the
+  LINE name, sign out and in again (same account).
 
 ## Out of scope
-Merging a LINE card with an existing email or phone card; LINE notifications (Messaging API); LINE email permission.
+Merging a LINE account with an existing email or phone account; LINE notifications (Messaging API); LINE email permission.

@@ -9,7 +9,8 @@ import (
 )
 
 // PublicCell is what anyone may see: counts per ~1 km cell, no names, no reasons, no exact point.
-// Chain-of-custody and document signals concern named companies and stay with officers.
+// Chain-of-custody and document signals concern named companies and stay with officers. Air
+// spikes are counted at the station's cell, without the facilities the wind pointed to.
 type PublicCell struct {
 	Lat       float64   `json:"lat"`
 	Lng       float64   `json:"lng"`
@@ -44,7 +45,10 @@ func Public(ctx context.Context, pool *pgxpool.Pool, days int, province string) 
 		SELECT round((ST_Y(location::geometry) / $3)::numeric) * $3 AS lat,
 		       round((ST_X(location::geometry) / $3)::numeric) * $3 AS lng,
 		       province, kind, occurred_at,
-		       coalesce('f:' || facility_id::text, 'c:' || cell_key) AS target
+		       -- An air spike sits at its station's cell and is never tied to a facility's case here.
+		       CASE WHEN kind = 'air_anomaly' THEN NULL ELSE coalesce('f:' || facility_id::text, 'c:' || cell_key) END AS target,
+		       -- One spike credited to several facilities is still one spike.
+		       CASE WHEN kind = 'air_anomaly' THEN coalesce(evidence->>'station_id', '') || '|' || coalesce(evidence->>'night', source_ref) END AS spike
 		FROM signals
 		WHERE occurred_at > now() - make_interval(days => $1)
 		  AND kind IN ('hotspot','report','air_anomaly','satellite_change')
@@ -56,7 +60,7 @@ func Public(ctx context.Context, pool *pgxpool.Pool, days int, province string) 
 		count(*) FILTER (WHERE kind='hotspot'),
 		count(DISTINCT (occurred_at AT TIME ZONE 'Asia/Bangkok')::date) FILTER (WHERE kind='hotspot'),
 		count(*) FILTER (WHERE kind='report'),
-		count(*) FILTER (WHERE kind='air_anomaly'),
+		count(DISTINCT spike) FILTER (WHERE kind='air_anomaly'),
 		count(*) FILTER (WHERE kind='satellite_change'),
 		coalesce(max(CASE c.status WHEN 'inspecting' THEN 3 WHEN 'open' THEN 2
 			WHEN 'found' THEN 1 WHEN 'not_found' THEN 1 WHEN 'closed' THEN 1 END), 0),

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RadarBody } from "@/components/radar-body";
+import { getI18n } from "@/lib/i18n/server";
 
-export const metadata: Metadata = {
-  title: "แผนที่จุดสัญญาณขยะอันตราย",
-  description: "ไฟจากดาวเทียมและเรื่องที่ประชาชนแจ้ง รายพื้นที่ ไม่ระบุชื่อโรงงานหรือผู้แจ้ง",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("radar.metaTitle"), description: t("radar.metaDescription") };
+}
 
 export default function RadarPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (

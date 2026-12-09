@@ -10,6 +10,7 @@ import (
 	"syscall"
 	"time"
 
+	"ecocycle/api/internal/air"
 	"ecocycle/api/internal/areas"
 	"ecocycle/api/internal/auth"
 	"ecocycle/api/internal/config"
@@ -17,7 +18,6 @@ import (
 	"ecocycle/api/internal/facilities"
 	"ecocycle/api/internal/handlers"
 	"ecocycle/api/internal/hotspots"
-	"ecocycle/api/internal/lots"
 	"ecocycle/api/internal/radar"
 	"ecocycle/api/internal/sentinel"
 	"ecocycle/api/internal/vision"
@@ -65,30 +65,15 @@ func run() error {
 			slog.Info("hotspot signals derived", "new", n)
 		}
 	})
+	go air.Run(ctx, pool, air.Fetcher{Enabled: cfg.AirEnabled}, time.Hour)
 	if cfg.SentinelAuto {
 		go sentinel.Run(ctx, pool, "python3", "/app/sentinel_change.py")
 	}
 
-	go func() { // chain-of-custody signals: lots stuck in transit
-		t := time.NewTicker(time.Hour)
-		defer t.Stop()
-		for {
-			if n, err := radar.DeriveChainSignals(ctx, pool); err != nil {
-				slog.Warn("chain signals failed", "err", err)
-			} else if n > 0 {
-				slog.Info("chain signals derived", "new", n)
-			}
-			select {
-			case <-ctx.Done():
-				return
-			case <-t.C:
-			}
-		}
-	}()
-
 	srv := &handlers.Server{DB: pool, Vision: vision.New(cfg.VisionURL, cfg.VisionToken), Origins: cfg.CORSOrigins,
-		Tol: lots.Tolerance{Pct: cfg.WeightTolPct, MinKg: cfg.WeightTolKg}, AdminEmails: cfg.AdminEmails, TrustedProxyHops: cfg.TrustedProxyHops,
-		ModelScoresToken: cfg.ModelScoresToken}
+		AdminEmails: cfg.AdminEmails, TrustedProxyHops: cfg.TrustedProxyHops,
+		ModelScoresToken: cfg.ModelScoresToken, SignalsToken: cfg.SignalsToken,
+		LineChannelSecret: cfg.LineChannelSecret, LineChannelAccessToken: cfg.LineChannelAccessToken, PublicWebURL: cfg.PublicWebURL}
 	if cfg.AuthMode == "dev" {
 		dev := auth.NewDevVerifier(cfg.SessionSecret)
 		srv.Verifier, srv.Dev = dev, dev

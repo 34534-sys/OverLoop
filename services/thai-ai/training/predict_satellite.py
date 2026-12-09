@@ -10,7 +10,7 @@ import json
 import sys
 from pathlib import Path
 
-from . import multimodal, train_satellite
+from . import multimodal, satellite_net, train_satellite
 
 
 def digest(path):
@@ -90,10 +90,7 @@ def main(argv=None):
         print("ต้องติดตั้ง torch, numpy และ rasterio บนเครื่อง inference", file=sys.stderr)
         return 2
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    net = nn.Sequential(nn.Conv2d(5, 24, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
-                        nn.Conv2d(24, 48, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
-                        nn.Conv2d(48, 64, 3, padding=1), nn.ReLU(), nn.AdaptiveAvgPool2d(1),
-                        nn.Flatten(), nn.Linear(64, 1)).to(device)
+    net = satellite_net.build().to(device)
     net.load_state_dict(torch.load(weights, map_location=device, weights_only=True))
     net.eval()
     scenes = {}

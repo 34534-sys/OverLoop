@@ -14,8 +14,8 @@ import (
 func officer(t *testing.T, s *Server, province string) string {
 	t.Helper()
 	phone := "087" + uniqDigits(7)
-	_, err := s.DB.Exec(context.Background(), `INSERT INTO users (phone, member_code, role, officer_province)
-		VALUES ($1, 'EC-O'||substr(md5($1),1,6), 'officer', $2)`, phone, province)
+	_, err := s.DB.Exec(context.Background(), `INSERT INTO users (phone, role, officer_province)
+		VALUES ($1, 'officer', $2)`, phone, province)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,13 +52,24 @@ func findTarget(ts []radar.Target, key string) *radar.Target {
 	return nil
 }
 
+// pruneOldTestSignals drops signals that earlier test runs left on test facilities (reg_no TR…, all placed in
+// ฉะเชิงเทรา), so they cannot crowd this run's targets out of the officer's top-100 list.
+func pruneOldTestSignals(t *testing.T, s *Server) {
+	t.Helper()
+	if _, err := s.DB.Exec(context.Background(), `DELETE FROM signals WHERE created_at < now() - interval '10 minutes'
+		AND facility_id IN (SELECT id FROM facilities WHERE reg_no LIKE 'TR%')`); err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestRadarOfficerSeesOnlyOwnProvince(t *testing.T) {
 	s, c := newTestServer(t)
+	pruneOldTestSignals(t, s)
 	cco := seedTestFacility(t, s, "TR"+uniqDigits(10), 13.75, 101.35, true) // ฉะเชิงเทรา
 	cm := seedTestFacility(t, s, "TR"+uniqDigits(10), 18.79, 98.98, false)  // เชียงใหม่
 	_, _ = s.DB.Exec(context.Background(), `UPDATE facilities SET province='เชียงใหม่' WHERE id=$1`, cm)
 	addSignal(t, s, "report", cco, "", "ฉะเชิงเทรา", 13.75, 101.35, time.Hour)
-	addSignal(t, s, "weight_gap", cco, "", "ฉะเชิงเทรา", 13.75, 101.35, 2*time.Hour)
+	addSignal(t, s, "doc_mismatch", cco, "", "ฉะเชิงเทรา", 13.75, 101.35, 2*time.Hour)
 	addSignal(t, s, "report", cm, "", "เชียงใหม่", 18.79, 98.98, time.Hour)
 
 	off := officer(t, s, "ฉะเชิงเทรา")
@@ -82,6 +93,11 @@ func TestRadarOfficerSeesOnlyOwnProvince(t *testing.T) {
 		t.Fatalf("other province detail: %d", code)
 	}
 	var detail radar.TargetDetail
+	// The web encodes the key (":" → %3A, "," → %2C); the route must accept both forms.
+	var encoded radar.TargetDetail
+	if code := c.do(off, "GET", "/radar/targets/f%3A"+cco, nil, &encoded); code != 200 || len(encoded.Signals) != 2 {
+		t.Fatalf("encoded key: status %d, %d signals", code, len(encoded.Signals))
+	}
 	if code := c.do(off, "GET", "/radar/targets/f:"+cco, nil, &detail); code != 200 || len(detail.Signals) != 2 {
 		t.Fatalf("own detail: %d %+v", code, detail)
 	}
@@ -94,7 +110,7 @@ func TestRadarOfficerSeesOnlyOwnProvince(t *testing.T) {
 
 func TestRadarIsClosedToOtherRoles(t *testing.T) {
 	_, c := newTestServer(t)
-	for _, who := range []string{"", citizen, staff, transporter} {
+	for _, who := range []string{"", citizen} {
 		if code := c.do(who, "GET", "/radar/targets", nil, nil); code != 401 && code != 403 {
 			t.Errorf("%q: %d", who, code)
 		}
@@ -157,7 +173,7 @@ func TestAdminAssignsOfficerProvince(t *testing.T) {
 	}
 	phone := "086" + uniqDigits(7)
 	var id string
-	if err := s.DB.QueryRow(context.Background(), `INSERT INTO users (phone, member_code) VALUES ($1, 'EC-A'||substr(md5($1),1,6)) RETURNING id`, phone).Scan(&id); err != nil {
+	if err := s.DB.QueryRow(context.Background(), `INSERT INTO users (phone) VALUES ($1) RETURNING id`, phone).Scan(&id); err != nil {
 		t.Fatal(err)
 	}
 	if code := c.do(admin, "PATCH", "/admin/users/"+id, map[string]any{"role": "officer"}, nil); code != 400 {
@@ -182,10 +198,11 @@ func TestDeriveHotspotSignals(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A fresh spot each run: earlier runs leave facilities and hotspots behind.
-	var j float64
+	var j, k float64
 	fmt.Sscanf("0."+uniqDigits(6), "%f", &j)
-	base := 13.0 + j*2
-	fac := seedTestFacility(t, s, "TR"+uniqDigits(10), base, 101.50, true)
+	fmt.Sscanf("0."+uniqDigits(6), "%f", &k)
+	base, lng := 13.0+j*2, 99.8+k*1.2 // random in both axes so leftover hotspots rarely share a cell
+	fac := seedTestFacility(t, s, "TR"+uniqDigits(10), base, lng, true)
 	src := "TEST_" + uniqDigits(8)
 	ins := func(lat, lng float64, ago string) {
 		if _, err := s.DB.Exec(ctx, `INSERT INTO hotspots (source, location, lat, lng, acquired_at, confidence, frp, night)
@@ -193,10 +210,10 @@ func TestDeriveHotspotSignals(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ins(base+0.0030, 101.5020, "2 hours") // ~400 m from the facility
-	ins(base+0.3, 102.4, "3 hours")       // open field, once: ignored
-	ins(base+0.6, 102.6, "1 day")         // open field, two different days in one cell: kept
-	ins(base+0.6, 102.6, "4 days")
+	ins(base+0.0030, lng+0.0020, "2 hours") // ~400 m from the facility
+	ins(base+0.3, lng+0.9, "3 hours")       // open field, once: ignored
+	ins(base+0.6, lng+1.1, "1 day")         // open field, two different days in one cell: kept
+	ins(base+0.6, lng+1.1, "4 days")
 	if _, err := radar.DeriveHotspotSignals(ctx, s.DB); err != nil {
 		t.Fatal(err)
 	}
@@ -204,9 +221,9 @@ func TestDeriveHotspotSignals(t *testing.T) {
 	var dist float64
 	_ = s.DB.QueryRow(ctx, `SELECT count(*), coalesce(max(distance_m),0) FROM signals WHERE kind='hotspot' AND facility_id=$1`, fac).Scan(&near, &dist)
 	_ = s.DB.QueryRow(ctx, `SELECT count(*) FROM signals s JOIN hotspots h ON s.source_ref = h.id::text
-		WHERE s.kind='hotspot' AND h.source=$1 AND h.lng=102.4`, src).Scan(&lonely)
+		WHERE s.kind='hotspot' AND h.source=$1 AND h.lng=$2`, src, lng+0.9).Scan(&lonely)
 	_ = s.DB.QueryRow(ctx, `SELECT count(*) FROM signals s JOIN hotspots h ON s.source_ref = h.id::text
-		WHERE s.kind='hotspot' AND h.source=$1 AND h.lng > 102.5 AND s.cell_key IS NOT NULL AND s.province <> ''`, src).Scan(&repeated)
+		WHERE s.kind='hotspot' AND h.source=$1 AND h.lng > $2 AND s.cell_key IS NOT NULL AND s.province <> ''`, src, lng+1.0).Scan(&repeated)
 	if near != 1 || dist < 300 || dist > 500 || lonely != 0 || repeated != 2 {
 		t.Fatalf("near %d (%.0f m) lonely %d repeated %d", near, dist, lonely, repeated)
 	}

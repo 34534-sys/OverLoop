@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "Over-Loop — ส่งขยะอิเล็กทรอนิกส์ รับแต้ม",
+    name: "Over-Loop — เรดาร์ขยะอันตราย",
     short_name: "Over-Loop",
-    description: "หาจุดรับคืนขยะอิเล็กทรอนิกส์ใกล้บ้าน ให้ AI ประเมินสภาพ และสะสมแต้ม",
+    description: "แจ้งเหตุเผาหรือลักลอบทิ้งขยะอันตราย และดูแผนที่เรดาร์",
     start_url: "/",
     display: "standalone",
     background_color: "#f6f8f4",

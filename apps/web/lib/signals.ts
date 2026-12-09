@@ -1,4 +1,5 @@
 import type { PublicCell, PublicProvince } from "./types";
+import { tTh, type T } from "./i18n";
 
 export type CellKind = "fire" | "report" | "closed" | "other";
 
@@ -18,22 +19,17 @@ export const KIND_COLOR: Record<CellKind, string> = {
   other: "#0e4f5c",
 };
 
-export function cellLines(c: PublicCell): string[] {
+export function cellLines(c: PublicCell, t: T = tTh): string[] {
   const out: string[] = [];
-  if (c.hotspots > 0) out.push(`ดาวเทียมพบไฟ ${c.fire_days} วัน`);
-  if (c.reports > 0) out.push(`ประชาชนแจ้ง ${c.reports} เรื่อง`);
-  if (c.air > 0) out.push(`ค่าฝุ่นพุ่งผิดปกติ ${c.air} ครั้ง`);
-  if (c.satellite > 0) out.push(`ภาพดาวเทียมพื้นที่เปลี่ยน ${c.satellite} ครั้ง`);
+  if (c.hotspots > 0) out.push(t("signals.lineFire", { n: c.fire_days }));
+  if (c.reports > 0) out.push(t("signals.lineReports", { n: c.reports }));
+  if (c.air > 0) out.push(t("signals.lineAir", { n: c.air }));
+  if (c.satellite > 0) out.push(t("signals.lineSatellite", { n: c.satellite }));
   return out;
 }
 
-export function statusLabel(s: PublicCell["status"]): string {
-  return {
-    inspecting: "เจ้าหน้าที่กำลังลงตรวจ",
-    open: "เจ้าหน้าที่รับเรื่องแล้ว",
-    closed: "ตรวจแล้ว ปิดเรื่อง",
-    none: "ยังไม่มีเจ้าหน้าที่รับเรื่อง",
-  }[s];
+export function statusLabel(s: PublicCell["status"], t: T = tTh): string {
+  return t(`signals.status.${s}`);
 }
 
 export function provinceRows(ps: PublicProvince[]) {

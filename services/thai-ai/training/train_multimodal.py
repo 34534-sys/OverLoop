@@ -4,7 +4,9 @@ python3 -m training.train_multimodal --run runs/full-v1/radar --reports reports.
   --photos photos/ --text text-labels.jsonl --satellite satellite-labels.jsonl \
   --chips runs/full-v1/satellite/chips --inventory provenance.jsonl --out runs/mm-v1 \
   [--image-ckpt runs/full-v1/radar/image_model.pt] [--text-ckpt runs/full-v1/text/text_model] \
-  [--satellite-ckpt runs/full-v1/satellite/satellite_model.pt]
+  [--satellite-ckpt runs/full-v1/satellite/satellite_model.pt] [--hotspot-ckpt runs/hotspot-v1/hotspot_model.pt]
+
+Hotspot history comes from the report export's `hotspots` rows (FIRMS detections near the site).
 
 Smoke test only: --tiny-encoders (synthetic bundle from training.mm_synthetic; the
 report says synthetic: true and predict_multimodal refuses to post its scores).
@@ -20,10 +22,10 @@ import sys
 from collections import Counter
 from pathlib import Path
 
-from . import data_policy, metrics, mm_dataset, multimodal
+from . import data_policy, hotspot_dataset, metrics, mm_dataset, multimodal
 
 MIN_EACH = 50
-MODALITIES = ("photos", "text", "satellite")
+MODALITIES = ("photos", "text", "satellite", "hotspots")
 AUX_WEIGHT = 0.3
 BATCH = 16
 
@@ -84,6 +86,10 @@ def losses(out, batch):
     m = batch["aux_satellite_mask"] & out["present"][:, 4]
     if m.any():
         aux = aux + F.binary_cross_entropy_with_logits(out["satellite"][m], batch["aux_satellite"][m])
+    if "aux_hotspot_mask" in batch:
+        m = batch["aux_hotspot_mask"] & out["present"][:, 5]
+        if m.any():
+            aux = aux + F.binary_cross_entropy_with_logits(out["hotspot"][m], batch["aux_hotspot"][m])
     return main + AUX_WEIGHT * aux
 
 
@@ -154,6 +160,7 @@ def main(argv=None):
     ap.add_argument("--image-ckpt")
     ap.add_argument("--text-ckpt")
     ap.add_argument("--satellite-ckpt")
+    ap.add_argument("--hotspot-ckpt")
     ap.add_argument("--tiny-encoders", action="store_true", help="synthetic smoke test only")
     a = ap.parse_args(argv)
     out = Path(a.out)
@@ -161,7 +168,7 @@ def main(argv=None):
         print("โฟลเดอร์ผลลัพธ์ต้องว่าง กรุณาใช้ชื่อรันใหม่", file=sys.stderr)
         return 2
     try:
-        if a.tiny_encoders and (a.image_ckpt or a.text_ckpt or a.satellite_ckpt):
+        if a.tiny_encoders and (a.image_ckpt or a.text_ckpt or a.satellite_ckpt or a.hotspot_ckpt):
             raise ValueError("--tiny-encoders ใช้กับ checkpoint จริงไม่ได้")
         run = Path(a.run)
         manifest = json.loads((run / "manifest.json").read_text(encoding="utf-8"))
@@ -198,7 +205,7 @@ def main(argv=None):
 
     model = mm_model.RadarMultimodal(len(mm_dataset.SIGNAL_KEYS), tiny=a.tiny_encoders,
                                      text_model=text_model or mm_model.BASE_TEXT_MODEL)
-    model.load_component_weights(image=a.image_ckpt, satellite=a.satellite_ckpt)
+    model.load_component_weights(image=a.image_ckpt, satellite=a.satellite_ckpt, hotspot=a.hotspot_ckpt)
     model.to(device)
     model.freeze_encoders()
     fit_stage(model, parts["train"], parts["val"], prep, [{"params": model.head_parameters(), "lr": 1e-3}],
@@ -227,6 +234,8 @@ def main(argv=None):
         "dropped_late": dict(Counter(n for e in examples for n in e["dropped_late"])),
         "signal_keys": list(mm_dataset.SIGNAL_KEYS), "signal_mean": mean, "signal_std": std,
         "text_model": text_model, "temperature": temp, "val_main_loss": best,
+        "modalities": list(MODALITIES), "hotspot_step_features": list(hotspot_dataset.STEP_FEATURES),
+        "hotspot_ckpt_sha256": mm_dataset.sha256(a.hotspot_ckpt) if a.hotspot_ckpt else None,
         "training_sites": sorted({e["site"] for e in parts["train"] + parts["val"]}),
         "model_sha256": mm_dataset.sha256(weights),
         "test": {

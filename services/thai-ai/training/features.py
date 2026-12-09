@@ -9,6 +9,10 @@ from datetime import timedelta
 from . import timeparse
 
 
+# Signal kinds that become fusion features (hotspots have their own above).
+FUSION_KINDS = ("report", "document", "satellite_change", "air_anomaly")
+
+
 def _day(iso):
     return timeparse.parse(iso).astimezone().date()
 
@@ -35,7 +39,9 @@ def at(signals, cutoff, window_days=90):
         "hotspot_night_days_90": len({_day(s["occurred_at"]) for s in hot if s.get("night")}),
         "hotspot_min_distance_m": min(dists) if dists else -1,
     }
-    for kind in ("report", "weight_gap", "stuck_lot", "license_mismatch", "document", "satellite_change", "air_anomaly"):
+    # Kinds the radar no longer produces (the old lot kinds weight_gap, stuck_lot, license_mismatch)
+    # may still sit in older exports: they are ignored, so old and new exports give the same columns.
+    for kind in FUSION_KINDS:
         ks = [s for s in rows if s["kind"] == kind]
         f[f"{kind}_count_90"] = len(ks)
         f[f"{kind}_max_strength"] = max((float(s.get("strength", 0)) for s in ks), default=0.0)

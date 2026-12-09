@@ -1,0 +1,44 @@
+{
+ "result": "OK",
+ "error": "",
+ "stations": [
+  {
+   "stationID": "02t",
+   "params": [
+    "PM25"
+   ],
+   "data": [
+    {
+     "DATETIMEDATA": "2026-12-07 00:00:00",
+     "PM25": 23.3
+    },
+    {
+     "DATETIMEDATA": "2026-12-07 01:00:00",
+     "PM25": 26.8
+    },
+    {
+     "DATETIMEDATA": "2026-12-07 02:00:00",
+     "PM25": 25.6
+    },
+    {
+     "DATETIMEDATA": "2026-12-07 03:00:00",
+     "PM25": 19.5
+    },
+    {
+     "DATETIMEDATA": "2026-12-07 04:00:00",
+     "PM25": 16.2
+    }
+   ],
+   "summary": {
+    "PM25": {
+     "max": 31.5,
+     "min": 12.1,
+     "average": 20.2,
+     "totalcount": 48,
+     "count": 48,
+     "countPercentage": 100
+    }
+   }
+  }
+ ]
+}

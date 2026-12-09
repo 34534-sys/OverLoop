@@ -2,7 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
 let pathname = "/";
-let user: null | { role: string; points_balance: number; display_name: string } = null;
+let user: null | { role: string; display_name: string } = null;
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user, loading: false, logout: vi.fn() }) }));
 vi.mock("@/lib/use-hydrated", () => ({ useHydrated: () => true }));
@@ -36,7 +36,7 @@ test("the desktop header drops the old services and tracking, and reporting is t
 });
 
 test("officers get their radar desk in both menus", () => {
-  user = { role: "officer", points_balance: 0, display_name: "เจ้าหน้าที่" };
+  user = { role: "officer", display_name: "เจ้าหน้าที่" };
   render(<><SiteHeader /><BottomNav /></>);
   const links = screen.getAllByRole("link", { name: /^(เรดาร์เจ้าหน้าที่|งาน)$/ });
   expect(links.every((l) => l.getAttribute("href") === "/desk")).toBe(true);

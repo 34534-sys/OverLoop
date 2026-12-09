@@ -7,11 +7,11 @@ from tutorial import ffmpeg, timing, tts, vtt
 from tutorial.script import ScriptError, load_clip, parse_clip
 
 GOOD = {
-    "id": "track", "title": "ติดตามของด้วยรหัส", "login": None,
+    "id": "follow", "title": "ติดตามเรื่องแจ้งด้วยรหัส RP", "login": None,
     "steps": [
-        {"say": "กดเมนูติดตาม", "do": "goto", "path": "/tracking"},
-        {"say": "พิมพ์รหัสบนใบรับ", "do": "fill", "target": {"label": "รหัสบนใบรับหรือป้าย"}, "value": "it 28ft jgrv", "highlight": True},
-        {"say": "กดติดตาม", "do": "click", "target": {"role": "button", "name": "ติดตาม"}},
+        {"say": "เปิดหน้าวิธีใช้", "do": "goto", "path": "/help"},
+        {"say": "พิมพ์รหัสติดตาม", "do": "fill", "target": {"label": "รหัสติดตาม"}, "value": "rp-ak35-z6", "highlight": True},
+        {"say": "กดดู", "do": "click", "target": {"role": "button", "name": "ดู"}},
     ],
 }
 
@@ -25,16 +25,16 @@ def with_step(**step):
 class ScriptTests(unittest.TestCase):
     def test_good_script_loads(self):
         clip = parse_clip(GOOD)
-        self.assertEqual(clip.id, "track")
+        self.assertEqual(clip.id, "follow")
         self.assertEqual(len(clip.steps), 3)
         self.assertTrue(clip.steps[1].highlight)
-        self.assertEqual(clip.steps[2].target, {"role": "button", "name": "ติดตาม"})
+        self.assertEqual(clip.steps[2].target, {"role": "button", "name": "ดู"})
 
     def test_load_from_file(self):
         with tempfile.TemporaryDirectory() as d:
-            p = Path(d) / "track.json"
+            p = Path(d) / "follow.json"
             p.write_text(json.dumps(GOOD, ensure_ascii=False), encoding="utf-8")
-            self.assertEqual(load_clip(p).title, "ติดตามของด้วยรหัส")
+            self.assertEqual(load_clip(p).title, "ติดตามเรื่องแจ้งด้วยรหัส RP")
 
     def test_invalid_scripts_are_rejected_with_the_step_number(self):
         cases = {
@@ -52,7 +52,7 @@ class ScriptTests(unittest.TestCase):
             self.assertIn("step 4", str(ctx.exception))
 
     def test_bad_login_and_bad_id(self):
-        for bad in ({**GOOD, "login": "boss"}, {**GOOD, "id": "../etc"}, {**GOOD, "steps": []}):
+        for bad in ({**GOOD, "login": "boss"}, {**GOOD, "login": "staff"}, {**GOOD, "id": "../etc"}, {**GOOD, "steps": []}):
             with self.assertRaises(ScriptError):
                 parse_clip(bad)
 
@@ -74,9 +74,9 @@ class TimingTests(unittest.TestCase):
 
 class VttTests(unittest.TestCase):
     def test_thai_cues_and_timestamps(self):
-        out = vtt.render([timing.Cue(0.0, 1.2, "กดเมนูติดตาม"), timing.Cue(1.6, 65.25, "พิมพ์รหัส")])
+        out = vtt.render([timing.Cue(0.0, 1.2, "เปิดหน้าวิธีใช้"), timing.Cue(1.6, 65.25, "พิมพ์รหัส")])
         self.assertTrue(out.startswith("WEBVTT\n\n"))
-        self.assertIn("00:00:00.000 --> 00:00:01.200\nกดเมนูติดตาม\n", out)
+        self.assertIn("00:00:00.000 --> 00:00:01.200\nเปิดหน้าวิธีใช้\n", out)
         self.assertIn("00:00:01.600 --> 00:01:05.250\nพิมพ์รหัส\n", out)
 
 

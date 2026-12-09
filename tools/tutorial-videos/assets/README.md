@@ -1,6 +1,4 @@
-Put two real photos of an old phone here for the "scan" clip:
+Put any photo a tutorial clip uploads here (for example a sample photo for the แจ้งเหตุ clip).
+Use a photo you are allowed to show, with no faces or licence plates.
 
-- `phone-screen.jpg`: the screen side, the whole phone in frame, good light
-- `phone-back.jpg`: the back
-
-They are not committed (see .gitignore). The recorder refuses to run the scan clip without them.
+Photos here are not committed (see .gitignore).

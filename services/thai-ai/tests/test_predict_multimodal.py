@@ -9,7 +9,7 @@ from unittest import mock
 
 import torch
 
-from training import mm_dataset, mm_model, mm_synthetic, multimodal, predict_multimodal, train_multimodal
+from training import hotspot_dataset, mm_dataset, mm_model, mm_synthetic, multimodal, predict_multimodal, train_multimodal
 
 
 class PredictMultimodalTest(unittest.TestCase):
@@ -67,6 +67,7 @@ class PredictMultimodalTest(unittest.TestCase):
         (d / "mm_model.json").write_text(json.dumps({
             "model": "radar-multimodal-v1", "synthetic": synthetic, "tiny_encoders": False, "text_model": "stub-text-model",
             "signal_keys": list(mm_dataset.SIGNAL_KEYS), "signal_mean": mean, "signal_std": std,
+            "hotspot_step_features": list(hotspot_dataset.STEP_FEATURES),
             "temperature": 1.0, "model_sha256": mm_dataset.sha256(d / "mm_model.pt")}), encoding="utf-8")
         root = Path(self.tmp.name) / "syn"
         records = multimodal.load(root / "reports.jsonl")
@@ -207,6 +208,22 @@ class PredictMultimodalTest(unittest.TestCase):
         self.assertEqual(set(payload), {"model_sha256", "model_version", "scores"})
         self.assertTrue(payload["scores"])
         self.assertEqual(token, "test-token-not-real")
+
+    def test_model_trained_before_the_hotspot_modality_is_refused(self):
+        _, argv = self._bundle("pre-hotspot", False, report_edit={"hotspot_step_features": KeyError})
+        code, post, err = self._run_main(argv)
+        self.assertEqual(code, 2)
+        post.assert_not_called()
+        self.assertIn("จุดความร้อน", err)
+
+    def test_reasons_include_hotspots_when_present(self):
+        d, argv = self._bundle("hot-reasons", False)
+        code, post, err = self._run_main(argv)
+        self.assertEqual(code, 0, err)
+        payload = post.call_args.args[1]
+        with_hot = [r for r in payload["scores"] if "hotspots" in r["inputs_present"]]
+        self.assertTrue(with_hot)
+        self.assertTrue(all("hotspots" in [x["modality"] for x in r["reasons"]] for r in with_hot))
 
     def test_post_without_token_is_refused(self):
         _, argv = self._bundle("no-token", False)

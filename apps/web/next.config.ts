@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   experimental: {
-    // AI scans can take up to ~45 s (Gemini); the rewrite proxy defaults to 30 s.
+    // Report photo checks and chat answers can take a while; the rewrite proxy defaults to 30 s.
     proxyTimeout: 60_000,
   },
   async headers() {

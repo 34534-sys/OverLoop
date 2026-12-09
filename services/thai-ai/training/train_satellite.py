@@ -15,7 +15,7 @@ from datetime import datetime, timedelta
 from urllib.parse import quote
 from urllib.request import urlopen
 
-from training import timeparse
+from training import satellite_net, timeparse
 from sentinel_change import VALID_SCL, read_band
 
 POSITIVE = {"burn_scar", "bare_soil", "vegetation_loss", "water_change"}
@@ -156,10 +156,7 @@ def train(parts, cache, out, epochs, seed):
     loaders = {name: DataLoader(Chips(parts[name]), batch_size=32, shuffle=name == "train")
                for name in ("train", "val", "test")}
     device = "cuda" if torch.cuda.is_available() else "cpu"
-    model = nn.Sequential(nn.Conv2d(5, 24, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
-                          nn.Conv2d(24, 48, 3, padding=1), nn.ReLU(), nn.MaxPool2d(2),
-                          nn.Conv2d(48, 64, 3, padding=1), nn.ReLU(), nn.AdaptiveAvgPool2d(1),
-                          nn.Flatten(), nn.Linear(64, 1)).to(device)
+    model = satellite_net.build().to(device)
     loss_fn = nn.BCEWithLogitsLoss()
     optim = torch.optim.AdamW(model.parameters(), lr=3e-4)
     best, history = float("inf"), []

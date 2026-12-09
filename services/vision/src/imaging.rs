@@ -1,10 +1,9 @@
-//! Image decoding, quality checks, and privacy-safe re-encoding.
+//! Image decoding and quality checks for citizen report photos.
 
-use image::{imageops::FilterType, DynamicImage, GrayImage, ImageFormat};
+use image::{imageops::FilterType, GrayImage, ImageFormat};
 use std::io::Cursor;
 
 pub const MAX_BYTES: usize = 10 * 1024 * 1024;
-const MAX_EDGE: u32 = 1024;
 const MIN_EDGE: u32 = 160;
 /// Decoding limits: a tiny file can declare a gigantic canvas ("image bomb").
 const MAX_DECODE_EDGE: u32 = 8000;
@@ -24,34 +23,7 @@ pub enum Rejection {
     TooBlurry,
 }
 
-impl Rejection {
-    pub fn code(&self) -> &'static str {
-        match self {
-            Rejection::TooLarge => "image_too_large",
-            Rejection::TooManyPixels => "image_too_many_pixels",
-            Rejection::Unsupported => "unsupported_image",
-            Rejection::TooSmall => "image_too_small",
-            Rejection::TooDark => "image_too_dark",
-            Rejection::TooBright => "image_too_bright",
-            Rejection::TooBlurry => "image_too_blurry",
-        }
-    }
-    pub fn message_th(&self) -> &'static str {
-        match self {
-            Rejection::TooLarge => "รูปภาพต้องไม่เกิน 10 MB",
-            Rejection::TooManyPixels => "ความละเอียดรูปสูงเกินไป (ไม่เกิน 8000 พิกเซลต่อด้าน)",
-            Rejection::Unsupported => "รองรับเฉพาะไฟล์ JPG, PNG หรือ WebP",
-            Rejection::TooSmall => "รูปภาพเล็กเกินไป กรุณาถ่ายให้อุปกรณ์เต็มเฟรม",
-            Rejection::TooDark => "รูปมืดเกินไป กรุณาถ่ายในที่มีแสงสว่าง",
-            Rejection::TooBright => "รูปสว่างจ้าเกินไป ปิดแฟลชหรือหันหลังให้หน้าต่างแล้วถ่ายใหม่",
-            Rejection::TooBlurry => "รูปเบลอ กรุณาถือกล้องให้นิ่งแล้วถ่ายใหม่",
-        }
-    }
-}
-
 pub struct Prepared {
-    /// Re-encoded JPEG: resized, metadata (EXIF/GPS) dropped.
-    pub jpeg: Vec<u8>,
     pub width: u32,
     pub height: u32,
     pub brightness: f64,
@@ -100,18 +72,7 @@ pub fn prepare(bytes: &[u8]) -> Result<Prepared, Rejection> {
         return Err(Rejection::TooBlurry);
     }
 
-    let resized: DynamicImage = if img.width().max(img.height()) > MAX_EDGE {
-        img.resize(MAX_EDGE, MAX_EDGE, FilterType::Lanczos3)
-    } else {
-        img
-    };
-    let rgb = resized.to_rgb8();
-    let mut jpeg = Vec::new();
-    image::codecs::jpeg::JpegEncoder::new_with_quality(Cursor::new(&mut jpeg), 85)
-        .encode_image(&rgb)
-        .map_err(|_| Rejection::Unsupported)?;
-
-    Ok(Prepared { jpeg, width: rgb.width(), height: rgb.height(), brightness, sharpness })
+    Ok(Prepared { width: img.width(), height: img.height(), brightness, sharpness })
 }
 
 fn mean(g: &GrayImage) -> f64 {
@@ -199,10 +160,10 @@ mod tests {
     }
 
     #[test]
-    fn sharp_image_passes_and_is_resized() {
+    fn sharp_image_passes() {
         let p = prepare(&encode(&checkerboard(1600, 20))).expect("should pass");
-        assert_eq!(p.width.max(p.height), 1024);
-        assert_eq!(&p.jpeg[..2], &[0xFF, 0xD8]); // JPEG magic
+        assert_eq!((p.width, p.height), (1600, 1600));
+        assert!(p.sharpness > 12.0);
     }
 
     #[test]
@@ -224,11 +185,9 @@ mod tests {
     }
 
     #[test]
-    fn washed_out_photo_is_rejected_with_a_thai_hint() {
+    fn washed_out_photo_is_rejected() {
         let white = RgbImage::from_fn(800, 800, |x, y| if ((x / 20) + (y / 20)) % 2 == 0 { Rgb([255, 255, 255]) } else { Rgb([235, 235, 235]) });
         let r = prepare(&encode(&white)).err();
         assert_eq!(r, Some(Rejection::TooBright));
-        assert_eq!(Rejection::TooBright.code(), "image_too_bright");
-        assert!(Rejection::TooBright.message_th().contains("สว่าง"));
     }
 }

@@ -2,17 +2,22 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Camera, Check, ChevronLeft, Flame, LocateFixed, Moon, ShieldCheck, Trash2, Truck, Warehouse, X, type LucideIcon } from "lucide-react";
+import { Camera, Check, ChevronLeft, Flame, LocateFixed, Moon, ShieldCheck, Sparkles, Trash2, Truck, Warehouse, X, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client-api";
 import { compressImage } from "@/lib/image";
+import { DETAIL_FIELDS, EMPTY_DETAILS, applySuggestion, composeStory, touch, type AssistState, type DetailField, type ReportKind, type Suggestion } from "@/lib/story-assist";
 import { PickPointMapLazy } from "./pick-point-map-lazy";
+import { StoryBox } from "./story-box";
+import { useT } from "@/lib/i18n/client";
+import type { T } from "@/lib/i18n";
+import { errorText } from "@/lib/i18n/errors";
 
-type Kind = "burning" | "dumping" | "truck" | "smell";
-const KINDS: { id: Kind; Icon: LucideIcon; title: string; text: string }[] = [
-  { id: "burning", Icon: Flame, title: "เผาขยะ / ควันดำ", text: "ควันดำ กลิ่นพลาสติกไหม้ ไฟในที่ดินว่าง" },
-  { id: "dumping", Icon: Warehouse, title: "ถังสารเคมี / กองขยะ", text: "ถังรั่ว ซากเครื่องใช้ไฟฟ้า กากอุตสาหกรรม" },
-  { id: "truck", Icon: Truck, title: "รถขนขยะต้องสงสัย", text: "ขนตอนกลางคืน เทลงที่ว่าง ไม่มีป้าย" },
-  { id: "smell", Icon: Moon, title: "กลิ่นเหม็น / ควันตอนกลางคืน", text: "มองไม่เห็นต้นทาง แต่ได้กลิ่นซ้ำ ๆ" },
+type Kind = ReportKind;
+const KINDS: { id: Kind; Icon: LucideIcon }[] = [
+  { id: "burning", Icon: Flame },
+  { id: "dumping", Icon: Warehouse },
+  { id: "truck", Icon: Truck },
+  { id: "smell", Icon: Moon },
 ];
 
 type Place = { lat: number; lng: number; accuracy: number | null };
@@ -30,8 +35,13 @@ function toBase64(b: Blob): Promise<string> {
 
 /** Citizen report in three steps: what you saw → photos and place → check and send. */
 export function ReportFlow() {
+  const t = useT();
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [kind, setKind] = useState<Kind | null>(null);
+  const [details, setDetails] = useState(EMPTY_DETAILS);
+  const [suggested, setSuggested] = useState<AssistState["suggested"]>(new Set());
+  const [unsure, setUnsure] = useState<Set<string>>(new Set());
+  const [assisted, setAssisted] = useState(false);
   const [shots, setShots] = useState<Shot[]>([]);
   const [tooMany, setTooMany] = useState(false);
   const [place, setPlace] = useState<Place | null>(null);
@@ -76,6 +86,17 @@ export function ReportFlow() {
     );
   };
 
+  const assist = (sg: Suggestion) => {
+    const next = applySuggestion({ kind, details, suggested, unsure }, sg);
+    setKind(next.kind);
+    setDetails(next.details);
+    setSuggested(next.suggested);
+    setUnsure(next.unsure);
+    setAssisted(true);
+  };
+  const own = (field: "kind" | DetailField) => setSuggested((s) => touch({ kind, details, suggested: s, unsure }, field).suggested);
+  const fullStory = composeStory(story, details);
+
   const send = async () => {
     if (!kind || !place) return;
     setSending(true);
@@ -84,83 +105,105 @@ export function ReportFlow() {
       const photos = await Promise.all(shots.map((s) => toBase64(s.blob)));
       const res = await api<Done>("/reports", {
         method: "POST",
-        body: JSON.stringify({ kind, lat: place.lat, lng: place.lng, accuracy_m: place.accuracy, story: story.trim(),
+        body: JSON.stringify({ kind, lat: place.lat, lng: place.lng, accuracy_m: place.accuracy, story: fullStory,
           anonymous, training_consent: consent, photos }),
       });
       setDone(res);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "ส่งไม่สำเร็จ กรุณาลองใหม่");
+      setError(errorText(e, t, "reportFlow.sendFailed"));
     } finally {
       setSending(false);
     }
   };
 
-  if (done) return <DoneScreen done={done} />;
+  if (done) return <DoneScreen done={done} t={t} />;
 
-  const canNext = step === 1 ? kind !== null : place !== null && (shots.length > 0 || story.trim() !== "");
-  const kindTitle = KINDS.find((k) => k.id === kind)?.title ?? "";
+  const canNext = step === 1 ? kind !== null : place !== null && (shots.length > 0 || fullStory !== "");
+  const kindTitle = kind ? t(`reportFlow.kinds.${kind}`) : "";
 
   return (
     <div className="flex flex-col gap-5">
       <header className="flex items-center gap-2">
         {step > 1 ? (
-          <button type="button" onClick={() => setStep((s) => (s - 1) as 1 | 2)} aria-label="กลับ" className="grid h-12 w-12 place-items-center rounded-[12px] text-brand-strong hover:bg-surface-2"><ChevronLeft size={26} aria-hidden /></button>
+          <button type="button" onClick={() => setStep((s) => (s - 1) as 1 | 2)} aria-label={t("common.back")} className="grid h-12 w-12 place-items-center rounded-[12px] text-brand-strong hover:bg-surface-2"><ChevronLeft size={26} aria-hidden /></button>
         ) : (
-          <Link href="/" aria-label="กลับหน้าแรก" className="grid h-12 w-12 place-items-center rounded-[12px] text-brand-strong hover:bg-surface-2"><ChevronLeft size={26} aria-hidden /></Link>
+          <Link href="/" aria-label={t("common.backHome")} className="grid h-12 w-12 place-items-center rounded-[12px] text-brand-strong hover:bg-surface-2"><ChevronLeft size={26} aria-hidden /></Link>
         )}
         <div className="leading-tight">
-          <p className="text-sm font-semibold text-signal">ขั้นที่ {step} จาก 3</p>
-          <h1 className="text-xl font-bold text-brand-strong">{step === 1 ? "แจ้งเหตุ" : step === 2 ? "รูปและตำแหน่ง" : "ตรวจแล้วส่ง"}</h1>
+          <p className="text-sm font-semibold text-signal">{t("common.stepOf", { n: step })}</p>
+          <h1 className="text-xl font-bold text-brand-strong">{step === 1 ? t("reportFlow.step1") : step === 2 ? t("reportFlow.step2") : t("reportFlow.step3")}</h1>
         </div>
       </header>
-      <div className="flex flex-wrap gap-2" aria-hidden>{["เหตุการณ์", "หลักฐาน", "ตรวจทาน"].map((label, i) => <span key={label} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${i + 1 === step ? "bg-brand text-on-brand" : i + 1 < step ? "bg-brand-soft text-brand-strong" : "bg-surface-2 text-muted"}`}>{i + 1} {label}</span>)}</div>
+      <div className="flex flex-wrap gap-2" aria-hidden>{[t("reportFlow.chipWhat"), t("reportFlow.chipEvidence"), t("reportFlow.chipCheck")].map((label, i) => <span key={label} className={`rounded-full px-3 py-1.5 text-sm font-semibold ${i + 1 === step ? "bg-brand text-on-brand" : i + 1 < step ? "bg-brand-soft text-brand-strong" : "bg-surface-2 text-muted"}`}>{i + 1} {label}</span>)}</div>
 
       {step === 1 && (
+        <div className="space-y-5">
+        <StoryBox story={story} onStory={setStory} onSuggestion={assist} />
+        {assisted && (
+          <section className="space-y-3 rounded-[16px] border-2 border-accent bg-accent-soft/40 p-4" aria-label={t("reportFlow.aiSection")}>
+            <p className="flex items-center gap-2 font-semibold text-accent"><Sparkles size={18} aria-hidden />{t("reportFlow.aiCheck")}</p>
+            <p className="text-sm text-muted">{t("reportFlow.aiEdit")}</p>
+            {DETAIL_FIELDS.map(({ id }) => (
+              <div key={id} className="space-y-1">
+                <label htmlFor={`detail-${id}`} className="flex items-center gap-2 text-sm font-semibold text-brand-strong">
+                  {t(`reportFlow.fields.${id}`)}
+                  {suggested.has(id) && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs text-accent">{t("reportFlow.aiCheck")}</span>}
+                  {unsure.has(id) && details[id] && <span className="text-xs font-normal text-muted">{t("reportFlow.aiUnsure")}</span>}
+                </label>
+                <input id={`detail-${id}`} value={details[id]} maxLength={120} placeholder={t(`reportFlow.fields.${id}Hint`)}
+                  onChange={(e) => { const v = e.target.value; setDetails((d) => ({ ...d, [id]: v })); own(id); }}
+                  className={`input ${suggested.has(id) ? "border-accent" : ""}`} />
+              </div>
+            ))}
+          </section>
+        )}
         <fieldset className="space-y-3">
-          <legend className="mb-1 text-[22px] font-bold text-brand-strong">คุณเห็นอะไร</legend>
-          <p className="text-base text-muted">เลือกข้อที่ใกล้ที่สุด ไม่แน่ใจก็เลือกได้ เจ้าหน้าที่จะดูอีกครั้ง</p>
-          {KINDS.map(({ id, Icon, title, text }) => (
+          <legend className="mb-1 text-[22px] font-bold text-brand-strong">{t("reportFlow.whatSaw")}</legend>
+          <p className="text-base text-muted">{t("reportFlow.whatSawHint")}</p>
+          {KINDS.map(({ id, Icon }) => { const title = t(`reportFlow.kinds.${id}`); return (
             <label key={id} className={`flex cursor-pointer items-center gap-4 rounded-[16px] border-[1.5px] p-4 ${kind === id ? "border-2 border-signal bg-signal-soft/40" : "border-line"}`}>
-              <input type="radio" name="kind" value={id} checked={kind === id} onChange={() => setKind(id)} className="sr-only" aria-label={title} />
+              <input type="radio" name="kind" value={id} checked={kind === id} onChange={() => { setKind(id); own("kind"); }} className="sr-only" aria-label={title} />
               <span className="grid h-13 w-13 shrink-0 place-items-center rounded-[14px] bg-signal-soft p-3 text-signal"><Icon size={26} aria-hidden /></span>
-              <span><strong className="block text-lg text-brand-strong">{title}</strong><span className="text-sm text-muted">{text}</span></span>
+              <span><strong className="block text-lg text-brand-strong">{title}</strong><span className="text-sm text-muted">{t(`reportFlow.kinds.${id}Text`)}</span>
+                {kind === id && suggested.has("kind") && <span className="mt-1 flex items-center gap-1 text-sm font-semibold text-accent"><Sparkles size={14} aria-hidden />{unsure.has("kind") ? t("reportFlow.aiCheckUnsure") : t("reportFlow.aiCheck")}</span>}</span>
               {kind === id && <Check size={22} className="ml-auto shrink-0 text-signal" aria-hidden />}
             </label>
-          ))}
+          ); })}
         </fieldset>
+        </div>
       )}
 
       {step === 2 && (
         <div className="space-y-5">
           <section className="space-y-2">
-            <h2 className="text-lg font-bold text-brand-strong">รูป (ไม่เกิน 3 รูป)</h2>
+            <h2 className="text-lg font-bold text-brand-strong">{t("reportFlow.photos")}</h2>
             <div className="grid grid-cols-3 gap-2">
               {shots.map((s, i) => (
                 <div key={s.url || i} className="relative aspect-square overflow-hidden rounded-[12px] bg-surface-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={s.url || undefined} alt={`รูปที่ ${i + 1}`} className="h-full w-full object-cover" />
-                  <button type="button" onClick={() => setShots((x) => x.filter((_, j) => j !== i))} aria-label={`ลบรูปที่ ${i + 1}`} className="absolute top-1 right-1 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white"><Trash2 size={18} aria-hidden /></button>
+                  <img src={s.url || undefined} alt={t("reportFlow.photoN", { n: i + 1 })} className="h-full w-full object-cover" />
+                  <button type="button" onClick={() => setShots((x) => x.filter((_, j) => j !== i))} aria-label={t("reportFlow.removePhoto", { n: i + 1 })} className="absolute top-1 right-1 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white"><Trash2 size={18} aria-hidden /></button>
                 </div>
               ))}
               {shots.length < 3 && (
                 <label className="grid aspect-square cursor-pointer place-items-center rounded-[12px] border-2 border-dashed border-line bg-surface-2 text-center text-sm text-muted">
-                  <span><Camera size={26} className="mx-auto mb-1" aria-hidden />ถ่ายรูป</span>
-                  <input type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label="ถ่ายรูปหรือเลือกรูป"
+                  <span><Camera size={26} className="mx-auto mb-1" aria-hidden />{t("reportFlow.takePhoto")}</span>
+                  <input type="file" accept="image/*" capture="environment" multiple className="sr-only" aria-label={t("reportFlow.takeOrPick")}
                     onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} />
                 </label>
               )}
             </div>
-            {tooMany && <p className="text-sm text-accent">แนบได้ไม่เกิน 3 รูป เราเก็บไว้ 3 รูปแรก</p>}
-            <p className="text-sm text-muted">ระบบลบข้อมูลตำแหน่งและรุ่นมือถือออกจากรูปก่อนเก็บ</p>
+            {tooMany && <p className="text-sm text-accent">{t("reportFlow.tooMany")}</p>}
+            <p className="text-sm text-muted">{t("reportFlow.stripNote")}</p>
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-lg font-bold text-brand-strong">ตำแหน่ง</h2>
-            <button type="button" onClick={locate} disabled={locating} className="btn-secondary w-full"><LocateFixed size={20} aria-hidden />{locating ? "กำลังหาตำแหน่ง…" : "ใช้ตำแหน่งปัจจุบัน"}</button>
-            {place && <p className="rounded-[12px] bg-success-soft p-3 text-base text-success">ได้ตำแหน่งแล้ว{place.accuracy !== null ? ` · แม่นยำราว ${place.accuracy} ม.` : " · ปักหมุดเอง"}</p>}
+            <h2 className="text-lg font-bold text-brand-strong">{t("reportFlow.place")}</h2>
+            <button type="button" onClick={locate} disabled={locating} className="btn-secondary w-full"><LocateFixed size={20} aria-hidden />{locating ? t("reportFlow.locating") : t("reportFlow.useHere")}</button>
+            {place && <p className="rounded-[12px] bg-success-soft p-3 text-base text-success">{t("reportFlow.gotPlace")}{place.accuracy !== null ? t("reportFlow.accuracy", { m: place.accuracy }) : t("reportFlow.pinned")}</p>}
             {(needPin || place) && (
               <div className="space-y-2">
-                {needPin && !place && <p className="text-base text-muted">หาตำแหน่งอัตโนมัติไม่ได้ แตะบนแผนที่เพื่อปักหมุดจุดที่เห็นเหตุ</p>}
+                {needPin && !place && <p className="text-base text-muted">{t("reportFlow.needPin")}</p>}
                 <div className="h-[220px] overflow-hidden rounded-[14px] border border-line">
                   <PickPointMapLazy value={place} onPick={(lat, lng) => setPlace({ lat, lng, accuracy: null })} />
                 </div>
@@ -169,10 +212,10 @@ export function ReportFlow() {
           </section>
 
           <section className="space-y-2">
-            <label htmlFor="story" className="block text-lg font-bold text-brand-strong">เล่าเหตุการณ์ <span className="text-base font-normal text-muted">(ไม่บังคับถ้ามีรูป)</span></label>
+            <label htmlFor="story" className="block text-lg font-bold text-brand-strong">{t("reportFlow.story")} <span className="text-base font-normal text-muted">{t("reportFlow.storyOptional")}</span></label>
             <textarea id="story" value={story} onChange={(e) => setStory(e.target.value)} maxLength={1000} rows={4}
-              placeholder="เห็นอะไร ตั้งแต่กี่โมง มีกลิ่นหรือรถเข้าออกไหม" className="input min-h-28" />
-            <p className="text-sm text-muted">ไม่ต้องใส่เบอร์โทร ระบบจะลบออก</p>
+              placeholder={t("reportFlow.storyHint")} className="input min-h-28" />
+            <p className="text-sm text-muted">{t("reportFlow.noPhone")}</p>
           </section>
         </div>
       )}
@@ -180,50 +223,50 @@ export function ReportFlow() {
       {step === 3 && place && (
         <div className="space-y-4">
           <dl className="space-y-2 rounded-[16px] bg-surface-2 p-4 text-base">
-            <div className="flex justify-between gap-4"><dt className="text-muted">เหตุ</dt><dd className="text-right font-semibold text-brand-strong">{kindTitle}</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-muted">รูป</dt><dd className="text-right font-semibold text-brand-strong">{shots.length} รูป</dd></div>
-            <div className="flex justify-between gap-4"><dt className="text-muted">ตำแหน่ง</dt><dd className="text-right font-semibold text-brand-strong">{place.accuracy !== null ? `ตำแหน่งปัจจุบัน (±${place.accuracy} ม.)` : "ปักหมุดเอง"}</dd></div>
-            {story.trim() && <div className="flex justify-between gap-4"><dt className="text-muted">เรื่องที่เล่า</dt><dd className="max-w-[65%] text-right text-brand-strong">{story.trim()}</dd></div>}
+            <div className="flex justify-between gap-4"><dt className="text-muted">{t("reportFlow.sumWhat")}</dt><dd className="text-right font-semibold text-brand-strong">{kindTitle}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-muted">{t("reportFlow.sumPhotos")}</dt><dd className="text-right font-semibold text-brand-strong">{t("reportFlow.sumPhotoCount", { n: shots.length })}</dd></div>
+            <div className="flex justify-between gap-4"><dt className="text-muted">{t("reportFlow.sumPlace")}</dt><dd className="text-right font-semibold text-brand-strong">{place.accuracy !== null ? t("reportFlow.sumHere", { m: place.accuracy }) : t("reportFlow.sumPinned")}</dd></div>
+            {fullStory && <div className="flex justify-between gap-4"><dt className="text-muted">{t("reportFlow.sumStory")}</dt><dd className="max-w-[65%] whitespace-pre-line text-right text-brand-strong">{fullStory}</dd></div>}
           </dl>
           <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[16px] border-[1.5px] border-line p-4">
-            <span><strong className="block text-brand-strong">ไม่เปิดเผยชื่อ</strong><span className="text-sm text-muted">เจ้าหน้าที่จะไม่เห็นชื่อและบัญชีของคุณ</span></span>
+            <span><strong className="block text-brand-strong">{t("reportFlow.anonymous")}</strong><span className="text-sm text-muted">{t("reportFlow.anonymousText")}</span></span>
             <input type="checkbox" checked={anonymous} onChange={(e) => setAnonymous(e.target.checked)} className="h-6 w-6 accent-[var(--success)]" />
           </label>
           <label className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-[16px] border-[1.5px] border-line p-4">
-            <span><strong className="block text-brand-strong">อนุญาตให้ใช้รูปนี้ฝึก AI</strong><span className="text-sm text-muted">ไม่บังคับ ใช้เมื่อเจ้าหน้าที่ตรวจแล้ว และปิดบังหน้าคนกับทะเบียนรถก่อน</span></span>
+            <span><strong className="block text-brand-strong">{t("reportFlow.consent")}</strong><span className="text-sm text-muted">{t("reportFlow.consentText")}</span></span>
             <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="h-6 w-6 accent-[var(--brand)]" />
           </label>
-          <p className="flex gap-2 rounded-[12px] bg-success-soft p-3 text-sm text-success"><ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />บนแผนที่สาธารณะ จุดนี้จะคลาดราว 1 กม. และไม่แสดงรูปหรือเรื่องที่เล่า</p>
+          <p className="flex gap-2 rounded-[12px] bg-success-soft p-3 text-sm text-success"><ShieldCheck size={18} className="mt-0.5 shrink-0" aria-hidden />{t("reportFlow.publicNote")}</p>
           {error && <p role="alert" className="flex gap-2 rounded-[12px] bg-danger-soft p-3 text-base text-danger"><X size={20} className="mt-0.5 shrink-0" aria-hidden />{error}</p>}
         </div>
       )}
 
       <div className="sticky bottom-20 space-y-2 bg-bg pt-2 lg:bottom-0">
         {step < 3 ? (
-          <button type="button" disabled={!canNext} onClick={() => setStep((s) => (s + 1) as 2 | 3)} className="btn-signal btn-lg w-full">ถัดไป</button>
+          <button type="button" disabled={!canNext} onClick={() => setStep((s) => (s + 1) as 2 | 3)} className="btn-signal btn-lg w-full">{t("reportFlow.next")}</button>
         ) : (
-          <button type="button" disabled={sending} onClick={send} className="btn-signal btn-lg w-full">{sending ? "กำลังส่ง…" : "ส่งเรื่อง"}</button>
+          <button type="button" disabled={sending} onClick={send} className="btn-signal btn-lg w-full">{sending ? t("reportFlow.sending") : t("reportFlow.send")}</button>
         )}
       </div>
     </div>
   );
 }
 
-function DoneScreen({ done }: { done: Done }) {
+function DoneScreen({ done, t }: { done: Done; t: T }) {
   return (
     <div className="mx-auto flex max-w-xl flex-col items-center gap-4 pt-6 pb-10 text-center">
       <span className="grid h-20 w-20 place-items-center rounded-full bg-success-soft text-success"><Check size={42} aria-hidden /></span>
-      <h1 className="text-[24px] font-bold text-brand-strong">เรื่องของคุณถึงเจ้าหน้าที่ จ.{done.province} แล้ว</h1>
-      {done.merged && <p className="text-base text-muted">มีคนแจ้งเหตุใกล้ ๆ กันไว้แล้ว เรารวมเรื่องของคุณเข้ากับเรื่องนั้น</p>}
-      <p className="text-base text-muted">เก็บรหัสนี้ไว้ดูความคืบหน้า</p>
+      <h1 className="text-[24px] font-bold text-brand-strong">{t("reportFlow.doneTitle", { province: done.province })}</h1>
+      {done.merged && <p className="text-base text-muted">{t("reportFlow.merged")}</p>}
+      <p className="text-base text-muted">{t("reportFlow.keepCode")}</p>
       <span className="mono-code rounded-[14px] bg-surface-2 px-5 py-2.5 text-[28px] text-brand-strong">{done.code}</span>
-      <Link href={`/report/${done.code}`} className="btn-secondary w-full">ดูความคืบหน้า</Link>
-      <ol className="w-full space-y-3 text-left" aria-label="ขั้นตอนต่อไป">
-        <li className="flex gap-3"><span className="mt-1 h-6 w-6 shrink-0 rounded-full bg-success" aria-hidden /><span><strong className="block text-brand-strong">รับเรื่องแล้ว</strong><span className="text-sm text-muted">ตอนนี้</span></span></li>
-        <li className="flex gap-3"><span className="mt-1 h-6 w-6 shrink-0 rounded-full border-4 border-signal-soft bg-signal" aria-hidden /><span><strong className="block text-brand-strong">เจ้าหน้าที่ดูหลักฐาน</strong><span className="text-sm text-muted">แล้วตัดสินใจว่าจะลงพื้นที่หรือไม่</span></span></li>
-        <li className="flex gap-3"><span className="mt-1 h-6 w-6 shrink-0 rounded-full border-[3px] border-line" aria-hidden /><span><strong className="block text-brand-strong">ลงพื้นที่ แล้วแจ้งผล</strong><span className="text-sm text-muted">ดูได้จากรหัสนี้</span></span></li>
+      <Link href={`/report/${done.code}`} className="btn-secondary w-full">{t("reportFlow.seeProgress")}</Link>
+      <ol className="w-full space-y-3 text-left" aria-label={t("reportFlow.nextSteps")}>
+        <li className="flex gap-3"><span className="mt-1 h-6 w-6 shrink-0 rounded-full bg-success" aria-hidden /><span><strong className="block text-brand-strong">{t("reportFlow.doneStep1")}</strong><span className="text-sm text-muted">{t("reportFlow.doneStep1Text")}</span></span></li>
+        <li className="flex gap-3"><span className="mt-1 h-6 w-6 shrink-0 rounded-full border-4 border-signal-soft bg-signal" aria-hidden /><span><strong className="block text-brand-strong">{t("reportFlow.doneStep2")}</strong><span className="text-sm text-muted">{t("reportFlow.doneStep2Text")}</span></span></li>
+        <li className="flex gap-3"><span className="mt-1 h-6 w-6 shrink-0 rounded-full border-[3px] border-line" aria-hidden /><span><strong className="block text-brand-strong">{t("reportFlow.doneStep3")}</strong><span className="text-sm text-muted">{t("reportFlow.doneStep3Text")}</span></span></li>
       </ol>
-      <Link href="/" className="btn-primary w-full">กลับหน้าแรก</Link>
+      <Link href="/" className="btn-primary w-full">{t("common.backHome")}</Link>
     </div>
   );
 }

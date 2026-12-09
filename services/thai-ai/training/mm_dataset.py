@@ -4,17 +4,19 @@ Inputs are the files the component trainers already read:
 - features.jsonl and manifest.json from `training.run` (cases, signals cut at opening),
 - the report export (photo hashes, annotations), the text export and the satellite export,
 - photos saved as <photos>/<report_code>_<n>.jpg and Sentinel chips cached by
-  train_satellite.cache_chips as <chips>/<signal_id>.npy.
+  train_satellite.cache_chips as <chips>/<signal_id>.npy,
+- the report export's `hotspots` rows (FIRMS detections near the site, place given only as a radar
+  cell relative to the site), turned into a hotspot_dataset sequence.
 
 A slot whose evidence arrived after the case opened stays empty and is listed in
 `dropped_late`. A slot is never filled with a guess.
 """
 
 import hashlib
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from . import features, multimodal, train_satellite, train_text
+from . import features, hotspot_dataset, multimodal, train_satellite, train_text
 
 IMAGE_CLASSES = multimodal.SCORES["image"]
 TEXT_CLASSES = train_text.CLASSES
@@ -105,20 +107,42 @@ def _satellite(case, by_ref, chips_dir):
     return path, train_satellite.label(best[0]), False
 
 
+def _hotspots(case, report):
+    """Detections acquired in the 90 days before opening and stored by the API before it; a row stored
+    after opening is late. The sequence is built only when a row within 1 km can anchor it."""
+    if not report or report.get("created_at") != case["report_created_at"]:
+        return None, False
+    cutoff = moment(case["case_opened_at"])
+    rows, late = [], False
+    for r in report.get("hotspots") or []:
+        at = moment(r["acquired_at"])
+        if not cutoff - timedelta(days=hotspot_dataset.WINDOW) < at < cutoff:
+            continue
+        if moment(r.get("available_at") or r["acquired_at"]) >= cutoff:
+            late = True
+            continue
+        rows.append(r)
+    seq, n, _ = hotspot_dataset.sequence_from_rows(rows)
+    return (seq, n) if n else None, late and not n
+
+
 def example(case, split, reports, texts, satellites, photos_dir, chips_dir):
     report = reports.get(case["report_code"]) or {}
     photos, photos_late = _photos(case, reports.get(case["report_code"]), photos_dir)
     text, text_target, text_late = _text(case, texts.get(case["report_code"]))
     chip, sat_target, sat_late = _satellite(case, satellites, chips_dir)
-    inputs = [name for name, ok in (("photos", bool(photos)), ("text", text is not None), ("satellite", chip is not None)) if ok]
+    hot, hot_late = _hotspots(case, reports.get(case["report_code"]))
+    inputs = [name for name, ok in (("photos", bool(photos)), ("text", text is not None), ("satellite", chip is not None),
+                                    ("hotspots", hot is not None)) if ok]
     return {"report_code": case["report_code"], "case_code": case.get("case_code"), "site": case["site"],
             "split": split, "target": case.get("target"), "score_at_open": case.get("score_at_open"),
             "case_opened_at": case["case_opened_at"],
             "signals": [float(case["features"][k]) for k in SIGNAL_KEYS],
-            "photos": photos, "text": text, "chip": chip,
+            "photos": photos, "text": text, "chip": chip, "hotspot": hot,
             "aux_image": image_target(report.get("annotation")) if photos else None,
-            "aux_text": text_target, "aux_satellite": sat_target, "inputs": inputs,
-            "dropped_late": [n for n, late in (("photos", photos_late), ("text", text_late), ("satellite", sat_late)) if late]}
+            "aux_text": text_target, "aux_satellite": sat_target, "aux_hotspot": None, "inputs": inputs,
+            "dropped_late": [n for n, late in (("photos", photos_late), ("text", text_late), ("satellite", sat_late),
+                                               ("hotspots", hot_late)) if late]}
 
 
 def training_examples(cases, manifest, reports, texts, satellites, photos_dir, chips_dir):
@@ -165,7 +189,13 @@ def to_batch(examples, tiny, signal_mean, signal_std, tokenizer=None):
     photo_mask = torch.zeros(b, MAX_PHOTOS, dtype=torch.bool)
     chips = torch.zeros(b, 5, 64, 64)
     chip_mask = torch.zeros(b, dtype=torch.bool)
+    hot_seq = torch.zeros(b, hotspot_dataset.STEPS, len(hotspot_dataset.STEP_FEATURES))
+    hot_len = torch.zeros(b, dtype=torch.long)
     for i, ex in enumerate(examples):
+        if ex.get("hotspot") is not None:
+            seq, n = ex["hotspot"]
+            hot_seq[i] = torch.from_numpy(np.asarray(seq, dtype=np.float32))
+            hot_len[i] = int(n)
         for j, path in enumerate(ex["photos"][:MAX_PHOTOS]):
             img = read_image(str(path), ImageReadMode.RGB).float() / 255
             img = F.interpolate(img[None], size=(size, size), mode="bilinear", align_corners=False)[0]
@@ -189,6 +219,7 @@ def to_batch(examples, tiny, signal_mean, signal_std, tokenizer=None):
         "text_ids": text_ids, "text_attn": text_attn,
         "text_mask": torch.tensor([ex["text"] is not None for ex in examples]),
         "chip": chips, "chip_mask": chip_mask, "signals": signals.float(),
+        "hotspot_seq": hot_seq, "hotspot_len": hot_len, "hotspot_mask": hot_len > 0,
         "target": torch.tensor([float(ex["target"]) if ex["target"] in (0, 1) else 0.0 for ex in examples]),
         "target_mask": torch.tensor([ex["target"] in (0, 1) for ex in examples]),
         "aux_image": torch.tensor([ex["aux_image"] or [0.0] * len(IMAGE_CLASSES) for ex in examples]),
@@ -197,4 +228,6 @@ def to_batch(examples, tiny, signal_mean, signal_std, tokenizer=None):
         "aux_text_mask": torch.tensor([ex["aux_text"] is not None for ex in examples]),
         "aux_satellite": torch.tensor([float(ex["aux_satellite"] or 0) for ex in examples]),
         "aux_satellite_mask": torch.tensor([ex["aux_satellite"] is not None for ex in examples]),
+        "aux_hotspot": torch.tensor([float(ex.get("aux_hotspot") or 0) for ex in examples]),
+        "aux_hotspot_mask": torch.tensor([ex.get("aux_hotspot") is not None for ex in examples]),
     }

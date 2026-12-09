@@ -3,11 +3,13 @@
 import { PageHeader } from "@/components/page-header";
 import { RequireRole } from "@/components/require-role";
 import { RadarQueue } from "@/components/desk/radar-queue";
+import { useT } from "@/lib/i18n/client";
 
 export default function DeskPage() {
+  const t = useT();
   return (
     <RequireRole roles={["officer", "admin"]}>{() => <>
-      <PageHeader kicker="เรดาร์เจ้าหน้าที่" title="ควรตรวจก่อน" description="เรียงจากหลักฐานหลายแหล่ง กดดูเหตุผลและหลักฐานก่อนตัดสินใจลงพื้นที่" />
+      <PageHeader t={t} kicker={t("desk.kicker")} title={t("desk.title")} description={t("desk.description")} />
       <RadarQueue />
     </>}</RequireRole>
   );

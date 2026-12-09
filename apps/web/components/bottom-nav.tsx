@@ -5,12 +5,14 @@ import { usePathname } from "next/navigation";
 import { BriefcaseBusiness, House, Info, LogIn, MapPinned, TriangleAlert, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/lib/auth";
 import { useHydrated } from "@/lib/use-hydrated";
-import { homeFor } from "@/lib/lots";
+import { homeFor } from "@/lib/roles";
+import { useT } from "@/lib/i18n/client";
 
 /** Mobile navigation for the radar: report first, then the map. */
 export function BottomNav() {
   const pathname = usePathname();
   const auth = useAuth();
+  const t = useT();
   const user = useHydrated() ? auth.user : null;
   const work = user && user.role !== "citizen" ? (user.role === "admin" ? "/desk" : homeFor(user.role)) : null;
 
@@ -28,13 +30,13 @@ export function BottomNav() {
 
   return (
     <nav className={`fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden print:hidden ${
-      /^\/desk(\/|$)/.test(pathname) ? "control-room" : ""}`} aria-label="เมนูหลัก">
+      /^\/desk(\/|$)/.test(pathname) ? "control-room" : ""}`} aria-label={t("nav.main")}>
       <div className="mx-auto flex max-w-md items-end">
-        {item("/", "หน้าแรก", House)}
-        {item("/report", "แจ้งเหตุ", TriangleAlert, true)}
-        {item("/radar", "แผนที่", MapPinned)}
-        {item("/radar-analysis", "วิธีทำงาน", Info)}
-        {work ? item(work, "งาน", BriefcaseBusiness) : item("/login", "เข้าระบบ", LogIn)}
+        {item("/", t("nav.mobile.home"), House)}
+        {item("/report", t("common.report"), TriangleAlert, true)}
+        {item("/radar", t("nav.mobile.map"), MapPinned)}
+        {item("/radar-analysis", t("nav.mobile.how"), Info)}
+        {work ? item(work, t("nav.mobile.work"), BriefcaseBusiness) : item("/login", t("nav.mobile.login"), LogIn)}
       </div>
     </nav>
   );

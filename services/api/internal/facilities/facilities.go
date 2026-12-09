@@ -96,7 +96,7 @@ func Sync(ctx context.Context, pool *pgxpool.Pool) (int, error) {
 }
 
 // syncNamed upserts d under a dataset name. Facilities that start with regPrefix but are missing
-// from d are delisted (kept, because cases and lots may point at them).
+// from d are delisted (kept, because cases and signals may point at them).
 func syncNamed(ctx context.Context, pool *pgxpool.Pool, name string, d *Dataset, regPrefix string) (int, error) {
 	tx, err := pool.Begin(ctx)
 	if err != nil {

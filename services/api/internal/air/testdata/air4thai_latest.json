@@ -1,0 +1,254 @@
+{
+ "stations": [
+  {
+   "stationID": "119t",
+   "nameTH": "สวนสาธารณะธารา",
+   "nameEN": "Thara Public Park",
+   "areaTH": "ต.ปากน้ำ อ.เมือง, กระบี่",
+   "areaEN": "Pak Nam Subdistrict, Mueang District, Krabi",
+   "stationType": "GROUND",
+   "lat": "8.0506237",
+   "long": "98.9180489",
+   "forecast": [],
+   "AQILast": {
+    "date": "2026-12-09",
+    "time": "06:00",
+    "PM25": {
+     "color_id": "1",
+     "aqi": "18",
+     "value": "10.9"
+    },
+    "PM10": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "O3": {
+     "color_id": "1",
+     "aqi": "9",
+     "value": "12"
+    },
+    "CO": {
+     "color_id": "1",
+     "aqi": "2",
+     "value": "0.40"
+    },
+    "NO2": {
+     "color_id": "1",
+     "aqi": "1",
+     "value": "3"
+    },
+    "SO2": {
+     "color_id": "1",
+     "aqi": "0",
+     "value": "1"
+    },
+    "AQI": {
+     "color_id": "1",
+     "aqi": "18",
+     "param": "PM25"
+    }
+   }
+  },
+  {
+   "stationID": "02t",
+   "nameTH": "มหาวิทยาลัยราชภัฏบ้านสมเด็จเจ้าพระยา",
+   "nameEN": "Bansomdejchaopraya Rajabhat University",
+   "areaTH": "แขวงหิรัญรูจี เขตธนบุรี, กรุงเทพฯ",
+   "areaEN": "Hiran Ruchi, Khet Thon Buri, Bangkok",
+   "stationType": "GROUND",
+   "lat": "13.732846",
+   "long": "100.487662",
+   "forecast": [],
+   "AQILast": {
+    "date": "2026-12-09",
+    "time": "06:00",
+    "PM25": {
+     "color_id": "2",
+     "aqi": "43",
+     "value": "22.2"
+    },
+    "PM10": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "O3": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "CO": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "NO2": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "SO2": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "AQI": {
+     "color_id": "2",
+     "aqi": "43",
+     "param": "PM25"
+    }
+   }
+  },
+  {
+   "stationID": "bkp100t",
+   "nameTH": "สำนักงานเขตบึงกุ่ม",
+   "nameEN": "Bueng Kum District Office, Bangkok",
+   "areaTH": "แขวงคลองกุ่ม เขตบึงกุ่ม",
+   "areaEN": "Khlong Kum, Bueng Kum, Bangkok",
+   "stationType": "BKK",
+   "lat": "13.785212",
+   "long": "100.669183",
+   "forecast": [],
+   "AQILast": {
+    "date": "2026-12-09",
+    "time": "06:00",
+    "PM25": {
+     "color_id": "2",
+     "aqi": "44",
+     "value": "22.7"
+    },
+    "PM10": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "O3": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "CO": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "NO2": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "SO2": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "AQI": {
+     "color_id": "2",
+     "aqi": "44",
+     "param": "PM25"
+    }
+   }
+  },
+  {
+   "stationID": "o63",
+   "nameTH": "ค่ายสุรสิงหนาท",
+   "nameEN": "Khai Surasinghanat",
+   "areaTH": "ต.ตะพง อ.เมือง, ระยอง",
+   "areaEN": "Taphong, Mueang, Rayong",
+   "stationType": "MOBILE",
+   "lat": "12.648576",
+   "long": "101.32245",
+   "forecast": [],
+   "AQILast": {
+    "date": "2026-12-08",
+    "time": "15:00",
+    "PM25": {
+     "color_id": "1",
+     "aqi": "18",
+     "value": "10.8"
+    },
+    "PM10": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "O3": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "CO": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "NO2": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "SO2": {
+     "color_id": "0",
+     "aqi": "-999",
+     "value": "-1"
+    },
+    "AQI": {
+     "color_id": "1",
+     "aqi": "18",
+     "param": "PM25"
+    }
+   }
+  },
+  {
+   "stationID": "20t",
+   "nameTH": "มหาวิทยาลัยกรุงเทพ วิทยาเขตรังสิต ",
+   "nameEN": "Bangkok University Rangsit Campus",
+   "areaTH": "ต.คลองหนึ่ง อ.คลองหลวง, ปทุมธานี",
+   "areaEN": "Khlong Nueng, Khlong Luang, Pathum Thani",
+   "stationType": "GROUND",
+   "lat": "14.03742",
+   "long": "100.605216",
+   "forecast": [],
+   "AQILast": {
+    "date": "2026-12-09",
+    "time": "06:00",
+    "PM25": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "PM10": {
+     "color_id": "0",
+     "aqi": "-1",
+     "value": "-1"
+    },
+    "O3": {
+     "color_id": "2",
+     "aqi": "36",
+     "value": "42"
+    },
+    "CO": {
+     "color_id": "1",
+     "aqi": "3",
+     "value": "0.50"
+    },
+    "NO2": {
+     "color_id": "1",
+     "aqi": "0",
+     "value": "0"
+    },
+    "SO2": {
+     "color_id": "1",
+     "aqi": "1",
+     "value": "4"
+    },
+    "AQI": {
+     "color_id": "2",
+     "aqi": "36",
+     "param": "O3"
+    }
+   }
+  }
+ ]
+}

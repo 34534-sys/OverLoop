@@ -102,3 +102,77 @@ test("a server error is shown and nothing is lost", async () => {
   expect((await screen.findByRole("alert")).textContent).toMatch(/ถี่เกินไป/);
   expect(screen.getByText("ขั้นที่ 3 จาก 3")).toBeTruthy();
 });
+
+test("AI fills suggestions from the story; the reporter checks them and still sends it themselves", async () => {
+  api.mockImplementation(async (path: string) => {
+    if (path === "/reports/extract") {
+      return { suggestion: { kind: "truck", place_text: "ข้างคลองหลังวัด", when_text: "ตีสอง", plate: "80-1234", smell_or_colour: "", summary_th: "รถเทถัง", unsure: ["when_text"] } };
+    }
+    return { code: "RP-AAAA-BB", province: "ฉะเชิงเทรา", merged: false, photo_count: 0 };
+  });
+  render(<ReportFlow />);
+  fireEvent.change(screen.getByLabelText(/^เล่าเหตุการณ์/), { target: { value: "รถหกล้อทะเบียน 80-1234 มาเทถังข้างคลองหลังวัดตอนตีสอง" } });
+  fireEvent.click(screen.getByRole("button", { name: /ให้ AI ช่วยกรอก/ }));
+  await screen.findByRole("region", { name: /AI ช่วยกรอก/ });
+  expect((screen.getByRole("radio", { name: /รถขนขยะ/ }) as HTMLInputElement).checked).toBe(true);
+  expect(screen.getAllByText(/AI ช่วยกรอก โปรดตรวจ/).length).toBeGreaterThan(1);
+  expect((screen.getByLabelText(/^สถานที่/) as HTMLInputElement).value).toBe("ข้างคลองหลังวัด");
+  expect(screen.getByText(/AI ไม่แน่ใจ/)).toBeTruthy();
+  // The reporter corrects the place; nothing has been sent.
+  fireEvent.change(screen.getByLabelText(/^สถานที่/), { target: { value: "ริมคลองสาม หลังวัดใหม่" } });
+  expect(api.mock.calls.filter(([p]) => p === "/reports")).toHaveLength(0);
+
+  next();
+  await screen.findByText("ขั้นที่ 2 จาก 3");
+  fireEvent.click(screen.getByRole("button", { name: /ใช้ตำแหน่งปัจจุบัน/ }));
+  await screen.findByText(/แม่นยำราว/);
+  next();
+  fireEvent.click(await screen.findByRole("button", { name: "ส่งเรื่อง" }));
+  await screen.findByText("RP-AAAA-BB");
+  const [, init] = api.mock.calls.find(([p]) => p === "/reports")!;
+  const body = JSON.parse((init as RequestInit).body as string);
+  expect(body.kind).toBe("truck");
+  expect(body.story).toContain("สถานที่: ริมคลองสาม หลังวัดใหม่");
+  expect(body.story).not.toContain("ทะเบียนรถ:"); // already in the reporter's own words
+});
+
+test("when AI is down the reporter sees a note and the form still sends without it", async () => {
+  api.mockImplementation(async (path: string) => {
+    if (path === "/reports/extract") throw new Error("AI ช่วยกรอกใช้ไม่ได้ชั่วคราว กรอกเองได้ตามปกติ");
+    return { code: "RP-CCCC-DD", province: "ฉะเชิงเทรา", merged: false, photo_count: 0 };
+  });
+  render(<ReportFlow />);
+  fireEvent.change(screen.getByLabelText(/^เล่าเหตุการณ์/), { target: { value: "ควันดำจากกองขยะหลังวัด" } });
+  fireEvent.click(screen.getByRole("button", { name: /ให้ AI ช่วยกรอก/ }));
+  expect((await screen.findByRole("status")).textContent).toMatch(/กรอกเองได้/);
+  expect(screen.queryByRole("region", { name: /AI ช่วยกรอก/ })).toBeNull();
+  fireEvent.click(screen.getByRole("radio", { name: /เผาขยะ/ }));
+  next();
+  fireEvent.click(await screen.findByRole("button", { name: /ใช้ตำแหน่งปัจจุบัน/ }));
+  await screen.findByText(/แม่นยำราว/);
+  next();
+  fireEvent.click(await screen.findByRole("button", { name: "ส่งเรื่อง" }));
+  await screen.findByText("RP-CCCC-DD");
+  const body = JSON.parse((api.mock.calls.find(([p]) => p === "/reports")![1] as RequestInit).body as string);
+  expect(body).toMatchObject({ kind: "burning", story: "ควันดำจากกองขยะหลังวัด" });
+});
+
+test("no microphone support hides the record button; typing still works", () => {
+  render(<ReportFlow />);
+  expect(screen.queryByRole("button", { name: /อัดเสียง/ })).toBeNull();
+  expect(screen.getByLabelText(/^เล่าเหตุการณ์/)).toBeTruthy();
+});
+
+test("a denied microphone explains and leaves typing open", async () => {
+  vi.stubGlobal("MediaRecorder", class { static isTypeSupported() { return true; } });
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: () => Promise.reject(new Error("NotAllowedError")) } });
+  try {
+    render(<ReportFlow />);
+    fireEvent.click(await screen.findByRole("button", { name: /อัดเสียงเล่า/ }));
+    expect((await screen.findByRole("status")).textContent).toMatch(/ไมค์.*พิมพ์/);
+    expect(api).not.toHaveBeenCalled();
+  } finally {
+    vi.unstubAllGlobals();
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+  }
+});

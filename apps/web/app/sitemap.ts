@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/lib/server-api";
 
-/** Public radar pages only; the old drop-off and tracking pages are no longer promoted. */
+/** Public radar pages only. */
 export default function sitemap(): MetadataRoute.Sitemap {
   const page = (path: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly") => ({
     url: `${SITE_URL}${path}`,

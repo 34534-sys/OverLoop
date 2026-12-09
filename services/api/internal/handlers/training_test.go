@@ -55,6 +55,10 @@ func TestTrainingExportOnlyConsentedAndNoPersonalData(t *testing.T) {
 	own := officer(t, s, ry.Province)
 	c.do(own, "POST", "/radar/reports/"+ry.Code+"/annotation", map[string]any{"visible": []string{"smoke"}, "quality": "usable"}, nil)
 
+	if _, err := s.DB.Exec(context.Background(), `INSERT INTO hotspots (source, location, lat, lng, acquired_at, confidence, frp, night)
+		VALUES ('TEST', ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, $1, $2, now() - interval '2 days', 'nominal', 3.5, true)`, lat, lng); err != nil {
+		t.Fatal(err)
+	}
 	if code := c.do(own, "GET", "/admin/training/export", nil, nil); code != 403 {
 		t.Fatalf("officer export: %d", code)
 	}
@@ -87,7 +91,8 @@ func TestTrainingExportOnlyConsentedAndNoPersonalData(t *testing.T) {
 			Photos []struct {
 				SHA256 string `json:"sha256"`
 			} `json:"photos"`
-			Signals []map[string]any `json:"signals"`
+			Signals  []map[string]any `json:"signals"`
+			Hotspots []map[string]any `json:"hotspots"`
 		}
 		if err := json.Unmarshal([]byte(line), &rec); err != nil {
 			t.Fatal(err)
@@ -97,8 +102,11 @@ func TestTrainingExportOnlyConsentedAndNoPersonalData(t *testing.T) {
 		}
 		if rec.ReportCode == ry.Code {
 			found = true
-			if rec.Site == "" || rec.Outcome != "unknown" || rec.Annotation == nil || rec.Annotation.Visible[0] != "smoke" || len(rec.Photos) != 1 || len(rec.Signals) == 0 {
+			if rec.Site == "" || rec.Outcome != "unknown" || rec.Annotation == nil || rec.Annotation.Visible[0] != "smoke" || len(rec.Photos) != 1 || len(rec.Signals) == 0 || len(rec.Hotspots) != 1 {
 				t.Fatalf("record: %+v", rec)
+			}
+			if h := rec.Hotspots[0]; h["distance_m"].(float64) > 400 || h["frp"].(float64) != 3.5 || h["night"] != true {
+				t.Fatalf("hotspot: %+v", h)
 			}
 		}
 	}

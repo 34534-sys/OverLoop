@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { api } from "@/lib/client-api";
+import { useT } from "@/lib/i18n/client";
 
 type Result = {
   smoke_probability: number;
@@ -12,6 +13,7 @@ type Result = {
 };
 
 export function FireSmokeCheck() {
+  const t = useT();
   const [file, setFile] = useState<File | null>(null);
   const [result, setResult] = useState<Result | null>(null);
   const [busy, setBusy] = useState(false);
@@ -27,7 +29,7 @@ export function FireSmokeCheck() {
       body.append("image", file);
       setResult(await api<Result>("/fire-smoke", { method: "POST", body }));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "วิเคราะห์ภาพไม่สำเร็จ");
+      setError(cause instanceof Error ? cause.message : t("fireSmoke.failed"));
     } finally {
       setBusy(false);
     }
@@ -36,7 +38,7 @@ export function FireSmokeCheck() {
   return (
     <div className="space-y-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
       <label className="block space-y-2 text-sm font-medium text-slate-800">
-        <span>เลือกภาพ (ไม่เกิน 5 MB)</span>
+        <span>{t("fireSmoke.choose")}</span>
         <input type="file" accept="image/jpeg,image/png" onChange={(event) => {
           setFile(event.target.files?.[0] ?? null);
           setResult(null);
@@ -45,15 +47,15 @@ export function FireSmokeCheck() {
       </label>
       <button type="button" disabled={!file || busy || (file?.size ?? 0) > 5 * 1024 * 1024}
         onClick={analyze} className="rounded-xl bg-slate-900 px-5 py-3 text-sm font-semibold text-white disabled:opacity-50">
-        {busy ? "กำลังวิเคราะห์..." : "ตรวจภาพ"}
+        {busy ? t("fireSmoke.analyzing") : t("fireSmoke.analyze")}
       </button>
       {error && <p role="alert" className="text-sm text-red-700">{error}</p>}
       {result && <div role="status" className="space-y-2 rounded-xl bg-slate-50 p-4 text-sm text-slate-800">
-        <p>พบสัญญาณควัน: {(result.smoke_probability * 100).toFixed(1)}%</p>
-        <p>พบสัญญาณไฟ: {(result.fire_probability * 100).toFixed(1)}%</p>
-        <p>พบกองขยะ: {(result.waste_pile_probability * 100).toFixed(1)}%</p>
+        <p>{t("fireSmoke.smoke")}: {(result.smoke_probability * 100).toFixed(1)}%</p>
+        <p>{t("fireSmoke.fire")}: {(result.fire_probability * 100).toFixed(1)}%</p>
+        <p>{t("fireSmoke.wastePile")}: {(result.waste_pile_probability * 100).toFixed(1)}%</p>
       </div>}
-      <p className="text-xs text-slate-600">ผลนี้ประเมินจากภาพเท่านั้น ไม่ระบุสาเหตุของควันหรือไฟ ไม่ยืนยันว่ามีการเผาขยะ และไม่ใช่ผลสรุปคดี</p>
+      <p className="text-xs text-slate-600">{t("fireSmoke.note")}</p>
     </div>
   );
 }

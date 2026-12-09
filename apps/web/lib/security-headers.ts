@@ -25,7 +25,7 @@ export function securityHeaders({ supabaseUrl = "", production }: { supabaseUrl?
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "X-Frame-Options", value: "DENY" },
-    // Camera for photo checks and QR scans, location for "near me"; nothing else.
+    // Camera for report and document photos, location for pinning a report; nothing else.
     { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=(), payment=(), usb=(), interest-cohort=()" },
   ];
   if (production) headers.push({ key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" });

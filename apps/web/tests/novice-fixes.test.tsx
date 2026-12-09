@@ -10,26 +10,27 @@ import NotFound from "@/app/not-found";
 
 beforeEach(() => api.mockReset());
 
-test("a wrong code or link lands on a Thai page with a way back, not an English 404", () => {
-  render(<NotFound />);
+test("a wrong code or link lands on a Thai page with a way back, not an English 404", async () => {
+  render(await NotFound());
   expect(screen.getByRole("heading", { name: /ไม่พบ/ })).toBeTruthy();
   const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
-  expect(hrefs).toEqual(expect.arrayContaining(["/", "/tracking", "/help"]));
+  expect(hrefs).toEqual(expect.arrayContaining(["/", "/report", "/help"]));
+  expect(hrefs).not.toContain("/tracking");
   expect(document.body.textContent).not.toMatch(/could not be found/i);
 });
 
 test("an answer from the guide does not tell a novice that something is broken", async () => {
-  api.mockResolvedValue({ answer: "ห้ามกด เจาะ หรือชาร์จ", source: "guide" });
+  api.mockResolvedValue({ answer: "แจ้งได้ที่ /report", source: "guide" });
   render(<ChatAssistant />);
-  await userEvent.click(screen.getByRole("button", { name: "แบตเตอรี่บวมควรทำอย่างไร" }));
+  await userEvent.click(screen.getByRole("button", { name: "เห็นคนเผาขยะ ควรแจ้งอย่างไร" }));
   expect(await screen.findByText(/คำตอบจากคู่มือ Over-Loop/)).toBeTruthy();
   expect(document.body.textContent).not.toMatch(/ไม่พร้อม/);
 });
 
 test("an AI answer names the model that wrote it", async () => {
-  api.mockResolvedValue({ answer: "แยกแบตใส่ถุงกันไฟ", source: "ai", provider: "pathumma" });
+  api.mockResolvedValue({ answer: "ออกห่างและอยู่เหนือลม", source: "ai", provider: "pathumma" });
   render(<ChatAssistant />);
-  await userEvent.click(screen.getByRole("button", { name: "แบตเตอรี่บวมควรทำอย่างไร" }));
+  await userEvent.click(screen.getByRole("button", { name: "เห็นคนเผาขยะ ควรแจ้งอย่างไร" }));
   expect(await screen.findByText(/ตอบโดย AI Pathumma/)).toBeTruthy();
 });
 

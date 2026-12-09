@@ -2,14 +2,16 @@ import unittest
 
 import torch
 
-from training import mm_dataset, mm_model
+from training import hotspot_net, mm_dataset, mm_model
 
 S = len(mm_dataset.SIGNAL_KEYS)
 
 
-def batch(b=2, photos=True, text=True, chip=True):
+def batch(b=2, photos=True, text=True, chip=True, hotspots=True):
     torch.manual_seed(1)
     return {
+        "hotspot_seq": torch.randn(b, hotspot_net.STEPS, hotspot_net.IN_FEATURES),
+        "hotspot_len": torch.tensor([3] * b), "hotspot_mask": torch.tensor([hotspots] * b),
         "photos": torch.randn(b, 3, 3, 32, 32),
         "photo_mask": torch.tensor([[photos, False, False]] * b),
         "text_ids": torch.randint(1, 1000, (b, 8)), "text_attn": torch.ones(b, 8, dtype=torch.long),
@@ -31,9 +33,11 @@ class RadarMultimodalTest(unittest.TestCase):
         self.assertEqual(tuple(out["image"].shape), (2, len(mm_dataset.IMAGE_CLASSES)))
         self.assertEqual(tuple(out["text"].shape), (2, len(mm_dataset.TEXT_CLASSES)))
         self.assertEqual(tuple(out["satellite"].shape), (2,))
+        self.assertEqual(tuple(out["hotspot"].shape), (2,))
+        self.assertEqual(tuple(out["present"].shape), (2, 6))
 
     def test_fully_masked_case_still_returns_a_probability(self):
-        out = model().eval()(batch(photos=False, text=False, chip=False))
+        out = model().eval()(batch(photos=False, text=False, chip=False, hotspots=False))
         p = torch.sigmoid(out["main"])
         self.assertTrue(torch.isfinite(p).all())
         self.assertTrue(((p > 0) & (p < 1)).all())
@@ -52,6 +56,32 @@ class RadarMultimodalTest(unittest.TestCase):
             masked = m(batch(), mask_modalities=("satellite",))["main"]
             absent = m(batch(chip=False))["main"]
         self.assertTrue(torch.allclose(masked, absent, atol=1e-6))
+
+    def test_masked_hotspot_content_does_not_change_the_score(self):
+        m = model().eval()
+        a = batch(hotspots=False)
+        b = {k: v.clone() for k, v in a.items()}
+        b["hotspot_seq"] = torch.randn_like(b["hotspot_seq"]) * 10
+        with torch.no_grad():
+            self.assertTrue(torch.allclose(m(a)["main"], m(b)["main"], atol=1e-6))
+            masked = m(batch(), mask_modalities=("hotspots",))["main"]
+            self.assertTrue(torch.allclose(masked, m(a)["main"], atol=1e-6))
+
+    def test_batch_without_hotspot_keys_counts_as_absent(self):
+        m = model().eval()
+        old = {k: v for k, v in batch(hotspots=False).items() if not k.startswith("hotspot")}
+        with torch.no_grad():
+            self.assertTrue(torch.allclose(m(old)["main"], m(batch(hotspots=False))["main"], atol=1e-6))
+
+    def test_tiny_model_refuses_a_hotspot_checkpoint(self):
+        with self.assertRaises(ValueError):
+            model().load_component_weights(hotspot="x.pt")
+
+    def test_hotspot_encoder_loads_a_trained_hotspot_net(self):
+        net = hotspot_net.build()
+        m = model()
+        m.hotspot.load_state_dict(hotspot_net.body_state(net.state_dict()))
+        self.assertTrue(torch.equal(m.hotspot.gru.weight_ih_l0, net.gru.weight_ih_l0))
 
     def test_modality_dropout_is_off_in_eval(self):
         m = model().eval()

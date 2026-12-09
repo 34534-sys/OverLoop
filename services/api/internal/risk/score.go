@@ -1,5 +1,5 @@
 // Package risk ranks places for inspection from independent signals (satellite hotspots,
-// citizen reports, chain-of-custody gaps, documents, air quality). It only orders the list:
+// citizen reports, satellite change, documents checked against the register, air quality, smell clusters). It only orders the list:
 // every score comes with the reasons behind it, and an officer decides what is true.
 package risk
 
@@ -11,30 +11,28 @@ import (
 )
 
 const (
-	KindHotspot         = "hotspot"
-	KindReport          = "report"
-	KindWeightGap       = "weight_gap"
-	KindStuckLot        = "stuck_lot"
-	KindLicenseMismatch = "license_mismatch"
-	KindDocument        = "document"
-	KindSatellite       = "satellite_change"
-	KindAir             = "air_anomaly"
-	kindFound           = "inspection_found"
+	KindHotspot     = "hotspot"
+	KindReport      = "report"
+	KindDocument    = "document"
+	KindSatellite   = "satellite_change"
+	KindAir         = "air_anomaly"
+	KindSmell       = "smell_cluster"
+	KindDocMismatch = "doc_mismatch"
+	kindFound       = "inspection_found"
 )
 
 // Kinds lists every signal kind the radar understands.
-var Kinds = []string{KindHotspot, KindReport, KindWeightGap, KindStuckLot, KindLicenseMismatch, KindDocument, KindSatellite, KindAir}
+var Kinds = []string{KindHotspot, KindReport, KindDocument, KindSatellite, KindAir, KindSmell, KindDocMismatch}
 
 var labels = map[string]string{
-	KindHotspot:         "จุดความร้อนจากดาวเทียม",
-	KindReport:          "ประชาชนแจ้งเหตุ",
-	KindWeightGap:       "น้ำหนักขยะหายระหว่างทาง",
-	KindStuckLot:        "ขยะค้างระหว่างขนส่ง",
-	KindLicenseMismatch: "ใบอนุญาตไม่ตรงกับขยะที่รับ",
-	KindDocument:        "เอกสารกำกับไม่ตรงกับทะเบียน",
-	KindSatellite:       "ภาพดาวเทียมพื้นที่เปลี่ยน",
-	KindAir:             "ค่าฝุ่นพุ่งผิดปกติ",
-	kindFound:           "เคยตรวจพบการกระทำผิด",
+	KindHotspot:     "จุดความร้อนจากดาวเทียม",
+	KindReport:      "ประชาชนแจ้งเหตุ",
+	KindDocument:    "เอกสารกำกับไม่ตรงกับทะเบียน",
+	KindSatellite:   "ภาพดาวเทียมพื้นที่เปลี่ยน",
+	KindAir:         "ค่าฝุ่นพุ่งตอนกลางคืน (โรงงานอยู่ต้นลม)",
+	KindSmell:       "หลายคนแจ้งกลิ่นเหม็นในพื้นที่เดียวกัน",
+	KindDocMismatch: "ใบกำกับ/ใบอนุญาตที่ตรวจไม่ตรงกับทะเบียน กรอ.",
+	kindFound:       "เคยตรวจพบการกระทำผิด",
 }
 
 // Label is the Thai name of a signal kind.
@@ -47,8 +45,8 @@ func Label(kind string) string {
 
 // Points one full-strength, fresh signal of each kind is worth before saturation.
 var base = map[string]float64{
-	KindHotspot: 18, KindReport: 22, KindWeightGap: 25, KindStuckLot: 20, KindLicenseMismatch: 30,
-	KindDocument: 25, KindSatellite: 22, KindAir: 12, kindFound: 30,
+	KindHotspot: 18, KindReport: 22,
+	KindDocument: 25, KindSatellite: 22, KindAir: 12, KindSmell: 15, KindDocMismatch: 15, kindFound: 30,
 }
 
 const (

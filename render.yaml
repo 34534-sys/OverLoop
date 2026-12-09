@@ -29,20 +29,24 @@ services:
         sync: false
       - key: SESSION_SECRET # unused in supabase mode, set anyway
         generateValue: true
-      - key: VISION_TOKEN # shared secret between API and AI inside the container
+      - key: VISION_TOKEN # shared secret between API and the report-photo checker inside the container
         generateValue: true
       # --- AI ---
-      - key: VISION_PROVIDER # pathumma = Pathumma first, Gemini as backup; gemini = Gemini only
-        value: pathumma
-      - key: PATHUMMA_API_KEY # AI for Thai key (NECTEC Pathumma): photo checks and chat
+      - key: PATHUMMA_API_KEY # AI for Thai key (NECTEC Pathumma): chat assistant
         sync: false
-      - key: GEMINI_API_KEY # backup AI; without any key, photo checks return 503 (never a fabricated result) and chat answers from the guide
+      - key: GEMINI_API_KEY # backup chat AI; without any key the chat answers from the built-in guide
         sync: false
       - key: FIRMS_MAP_KEY # free NASA FIRMS key: satellite fire hotspots for the radar (off when empty)
         sync: false
       - key: SENTINEL_AUTO # bounded daily Sentinel-2 checks of recent radar cells
         value: "true"
       - key: MODEL_SCORES_TOKEN # shared secret for the offline multimodal scorer; empty = endpoint off
+        sync: false
+      - key: SIGNALS_TOKEN # shared secret for the daily Sentinel job on GitHub Actions; empty = endpoints off
+        sync: false
+      - key: LINE_CHANNEL_SECRET # LINE OA Messaging API channel (report bot), not LINE Login; empty = webhook off
+        sync: false
+      - key: LINE_CHANNEL_ACCESS_TOKEN # long-lived channel access token of the same Messaging API channel
         sync: false
       - key: GEMINI_MODEL
         value: gemini-flash-latest

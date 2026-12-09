@@ -1,12 +1,16 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test } from "vitest";
+import { th } from "@/lib/i18n/th";
+import { en } from "@/lib/i18n/en";
 
 const src = (f: string) => readFileSync(join(__dirname, "..", f), "utf8");
 
 test("the brand is Over-Loop in titles and the installed-app name", () => {
   const layout = src("app/layout.tsx");
-  expect(layout).toMatch(/default: "Over-Loop /);
+  expect(layout).toContain('default: t("meta.title")');
+  expect(th.meta.title).toMatch(/^Over-Loop /);
+  expect(en.meta.title).toMatch(/^Over-Loop /);
   expect(layout).toContain('template: "%s | Over-Loop"');
   expect(layout).toContain('applicationName: "Over-Loop"');
   expect(src("app/manifest.ts")).toContain('short_name: "Over-Loop"');

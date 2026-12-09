@@ -25,7 +25,9 @@ from tutorial.script import Clip, ScriptError, Step, load_clip
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
-DEMO_PHONES = {"citizen": "0800000003", "staff": "0800000002"}
+DEMO_PHONES = {"citizen": "0800000003", "officer": "0800000007"}
+# Where "ใช้ตำแหน่งปัจจุบัน" lands: a field in ฉะเชิงเทรา, the demo officer's province.
+DEMO_PLACE = {"latitude": 13.69, "longitude": 101.07}
 OVERLAY = (HERE / "tutorial" / "overlay.js").read_text(encoding="utf-8")
 
 
@@ -119,6 +121,7 @@ def record(clip: Clip, base: str, api: str, out_dir: Path, voice) -> dict:
             size = {"width": 390, "height": 844}
             ctx = browser.new_context(viewport=size, device_scale_factor=2, is_mobile=True,
                                       has_touch=True, locale="th-TH", timezone_id="Asia/Bangkok", color_scheme="light",
+                                      geolocation=DEMO_PLACE, permissions=["geolocation"],
                                       record_video_dir=str(tmp), record_video_size=size)
             ctx.add_init_script(OVERLAY)
             if clip.login:

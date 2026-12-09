@@ -1,68 +1,9 @@
-# thai-ai — vision provider evaluation
+# thai-ai — radar data tools and models
 
-`eval.py` measures how well the vision service (`services/vision`, `POST /assess`)
-observes device parts, using photos you have labelled by hand. Use it to compare
-providers, for example Pathumma (AI for Thai) against Gemini, before you switch
-the production default.
-
-It uses the Python 3.11+ standard library only and has nothing to install.
-
-## Dataset
-
-```
-dataset/
-  phone1/
-    screen.jpg  back.jpg  ...     # file stem = shot id (jpg/jpeg/png)
-    labels.json
-```
-
-```json
-{"category": "phone-tablet", "route": "repair",
- "parts": {"screen": "damaged", "battery": "ok", "back_cover": "unseen"}}
-```
-
-Folders without a `labels.json` are skipped.
-
-## Run
-
-The vision service picks its provider when it starts (`VISION_PROVIDER`), so run
-one instance per provider on a different port. Then:
+Facility import, Sentinel-2 change checks and the radar training code. Run the tests with:
 
 ```bash
-VISION_TOKEN=... python3.11 eval.py dataset --target gemini=http://127.0.0.1:8090/assess --target pathumma=http://127.0.0.1:8092/assess
-```
-
-Each device is sent once per target as the same multipart request the web app
-sends (`image`/`shot` pairs, `category`, `categories`). The request carries
-`X-Vision-Token`. `--categories cats.json` overrides the default
-`[{slug, name_th}]` list.
-
-## Output
-
-```json
-{"targets": {"gemini": {...}, "pathumma": {...}},
- "comparison": {"baseline": "gemini",
-                "vs_baseline": {"pathumma": {"overall_accuracy": -0.03, "kappa": -0.1, "route_agreement": 0.0,
-                                             "errors": 1, "latency_p50_ms": -1000, "latency_p95_ms": -1000,
-                                             "within_0_05_accuracy": true}}}}
-```
-
-Each target's report contains:
-
-- `per_part` accuracy and `overall_accuracy`. A part missing from the response counts as `unseen`.
-- `kappa`: Cohen's kappa between the labelled and predicted part states.
-- `route_agreement`: the share of devices whose `route` matches the label.
-- `latency_ms`: nearest-rank p50 and p95 of whole `/assess` calls.
-- `providers_seen`: the `provider` each response reported. A run meant for Pathumma that shows `gemini` or `mock` here fell back without saying so.
-- `errors`: devices whose request failed. They are left out of the accuracy figures.
-
-`within_0_05_accuracy` applies the plan's rule: Pathumma can become the primary
-provider when its accuracy is no more than 0.05 below the baseline's.
-
-## Tests
-
-```bash
-python3.11 -m unittest        # from services/thai-ai
+python3 -m unittest
 ```
 
 ## Facility register (`import_facilities.py`)
@@ -296,8 +237,8 @@ describes the band resolutions and scene classification codes.
 ## Multimodal model (one network, shadow mode)
 
 `training.train_multimodal` trains one network over report photos (EfficientNet-B0), the
-redacted story (XLM-R), the Sentinel-2 before/after chip (5-channel CNN) and the
-structured signals. Each modality becomes a token in a small transformer; missing
+redacted story (XLM-R), the Sentinel-2 before/after chip (5-channel CNN), FIRMS hotspot
+history (GRU) and the structured signals. Each modality becomes a token in a small transformer; missing
 modalities are masked, never guessed. It uses the same reviewed outcomes, site/time
 split and data gates as the fusion ranker, plus: every modality must have reviewed
 confirmed and ruled-out cases in every split.
@@ -307,12 +248,24 @@ python3 -m training.train_multimodal --run runs/full-v1/radar --reports overloop
   --photos photos/ --text text-labels.jsonl --satellite satellite-labels.jsonl \
   --chips runs/full-v1/satellite/chips --inventory provenance.jsonl --out runs/mm-v1 \
   --image-ckpt runs/full-v1/radar/image_model.pt --text-ckpt runs/full-v1/text/text_model \
-  --satellite-ckpt runs/full-v1/satellite/satellite_model.pt
+  --satellite-ckpt runs/full-v1/satellite/satellite_model.pt --hotspot-ckpt runs/hotspot-v1/hotspot_model.pt
 ```
 
 `mm_model.json` reports AUROC, AUPRC, precision@10 and Brier score on the held-out test cases
 next to the rule baseline and the LightGBM ranker, broken down by which inputs were present.
 It always says `use_mode: shadow`, `queue_ordering: false` and `automatic_alerts: false`.
+
+A stronger photo encoder can be built from several public datasets with cross-fitted pseudo-labels
+(`merge_sources`, `pseudo_label`, `train_merged`); see DATASETS.md, "Merged photo sources with
+pseudo-labels". Pass its recommended checkpoint as `--image-ckpt`.
+The same pipeline builds a satellite encoder from burn2scar fire masks over Earth Search before/after
+chips (`merge_sources --modality satellite`); see DATASETS.md, "Merged satellite chips (burn2scar)".
+Pass its recommended checkpoint as `--satellite-ckpt`.
+A fourth modality reads FIRMS hotspot history: the export's `hotspots` rows (detections within 3 km of
+the site in the 90 days before the case opened, placed only as radar cells relative to the site) become
+a sequence for a GRU pretrained on NASA FIRMS hotspot types (`hotspot_dataset`, `hotspot_tabular`,
+`train_hotspot`); see DATASETS.md, "FIRMS hotspot types (VIIRS 375 m)". Pass its `hotspot_model.pt` as
+`--hotspot-ckpt`. That pretraining teaches an industrial-like heat signature, not illegal burning.
 
 Score open cases and send them to the officers' case page (shadow box, never the queue):
 

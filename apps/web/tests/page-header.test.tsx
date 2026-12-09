@@ -3,12 +3,12 @@ import { expect, test } from "vitest";
 import { PageHeader } from "@/components/page-header";
 
 test("renders the Thai kicker above a single Thai page title", () => {
-  render(<PageHeader kicker="ติดตามของ" title="ติดตาม Waste Tag" description="ตรวจสอบเส้นทางขยะ" />);
+  render(<PageHeader kicker="ติดตามเรื่อง" title="ติดตามเรื่องที่แจ้ง" description="ดูความคืบหน้าด้วยรหัสเรื่อง" />);
   const h1 = screen.getByRole("heading", { level: 1 });
-  expect(h1.textContent).toBe("ติดตาม Waste Tag");
-  const kicker = screen.getByText("ติดตามของ");
+  expect(h1.textContent).toBe("ติดตามเรื่องที่แจ้ง");
+  const kicker = screen.getByText("ติดตามเรื่อง");
   expect(kicker.compareDocumentPosition(h1) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(screen.getByText("ตรวจสอบเส้นทางขยะ")).toBeTruthy();
+  expect(screen.getByText("ดูความคืบหน้าด้วยรหัสเรื่อง")).toBeTruthy();
 });
 
 test("renders actions when given", () => {
@@ -17,10 +17,10 @@ test("renders actions when given", () => {
 });
 
 test("step pages show a back button and 'ขั้นที่ N จาก 3' instead of the kicker", () => {
-  render(<PageHeader step={2} back="/" kicker="ส่งที่ไหน" title="จุดรับใกล้คุณ" />);
+  render(<PageHeader step={2} back="/" kicker="เกิดที่ไหน" title="ปักหมุดจุดที่เห็น" />);
   const back = screen.getByRole("link", { name: "กลับ" });
   expect(back.getAttribute("href")).toBe("/");
   expect(back.className).toMatch(/min-h-11|h-11|h-12|min-h-12/);
   expect(screen.getByText("ขั้นที่ 2 จาก 3")).toBeTruthy();
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("จุดรับใกล้คุณ");
+  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("ปักหมุดจุดที่เห็น");
 });

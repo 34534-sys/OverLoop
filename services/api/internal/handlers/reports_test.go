@@ -61,13 +61,22 @@ func newReportServer(t *testing.T) (*Server, client) {
 // A spot with no report from the last day within 1 km (earlier runs leave reports behind).
 func freshSpot(t *testing.T, s *Server) (float64, float64) {
 	t.Helper()
+	return freshSpotIn(t, s, 13.55, 101.05, 0.8, 1000)
+}
+
+// freshSpotIn finds a spot with no report and no smell cluster from the last 25 hours within radius metres,
+// so rows left in the shared test database by earlier runs cannot join this test's clusters.
+func freshSpotIn(t *testing.T, s *Server, lat0, lng0, span, radius float64) (float64, float64) {
+	t.Helper()
 	for range 50 {
 		j, _ := strconv.ParseFloat("0."+uniqDigits(6), 64)
 		k, _ := strconv.ParseFloat("0."+uniqDigits(6), 64)
-		lat, lng := 13.55+j*0.3, 101.05+k*0.3
+		lat, lng := lat0+j*span, lng0+k*span
 		var taken bool
 		_ = s.DB.QueryRow(context.Background(), `SELECT EXISTS(SELECT 1 FROM reports WHERE created_at > now() - interval '25 hours'
-			AND ST_DWithin(location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, 1000))`, lat, lng).Scan(&taken)
+			AND ST_DWithin(location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, $3))
+			OR EXISTS(SELECT 1 FROM signals WHERE kind='smell_cluster' AND occurred_at > now() - interval '25 hours'
+			AND ST_DWithin(location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, $3))`, lat, lng, radius).Scan(&taken)
 		if !taken {
 			return lat, lng
 		}
@@ -226,5 +235,46 @@ func TestReportRateLimit(t *testing.T) {
 	}
 	if !limited {
 		t.Fatal("no rate limit on reports")
+	}
+}
+
+func TestThreeSmellReportsMakeOneAreaSignal(t *testing.T) {
+	s, c := newReportServer(t)
+	ctx := context.Background()
+	// Reports reach up to ~670 m from the spot and a cluster looks 1.5 km around each, so keep 3 km clear.
+	// Its own 1° box (Khon Kaen area) so the other report tests' rows do not crowd it.
+	lat, lng := freshSpotIn(t, s, 16.0, 102.0, 1.0, 3000)
+	smell := func(dLat float64) {
+		t.Helper()
+		b := reportBody(t, lat+dLat, lng, 0)
+		b["kind"], b["story"] = "smell", "กลิ่นไหม้ฉุนตอนตีสอง"
+		if code := c.do("", "POST", "/reports", b, nil); code != 201 {
+			t.Fatalf("status %d", code)
+		}
+	}
+	clusters := func() (n int, evidence string, reason string) {
+		_ = s.DB.QueryRow(ctx, `SELECT count(*), coalesce(max(evidence::text),''), coalesce(max(reason_th),'') FROM signals
+			WHERE kind='smell_cluster' AND occurred_at > now() - interval '5 minutes'
+			  AND ST_DWithin(location, ST_SetSRID(ST_MakePoint($2,$1),4326)::geography, 1500)`, lat, lng).Scan(&n, &evidence, &reason)
+		return
+	}
+	smell(0)
+	smell(0.004) // ~450 m
+	if n, _, _ := clusters(); n != 0 {
+		t.Fatalf("two reports made %d cluster signals", n)
+	}
+	smell(-0.006) // ~670 m the other way
+	n, evidence, reason := clusters()
+	if n != 1 || !strings.Contains(reason, "ประชาชน 3 ราย") {
+		t.Fatalf("third report: %d signals, reason %q", n, reason)
+	}
+	var ev map[string]any
+	_ = json.Unmarshal([]byte(evidence), &ev)
+	if len(ev) != 3 || ev["reports"] != float64(3) {
+		t.Fatalf("evidence must hold counts only: %s", evidence)
+	}
+	smell(0.002)
+	if n, _, _ := clusters(); n != 1 {
+		t.Fatalf("a fourth report in the same day must not add another cluster: %d", n)
 	}
 }

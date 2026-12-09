@@ -15,14 +15,14 @@ func TestPublicRadarHidesNamesAndExactPlaces(t *testing.T) {
 	fac := seedTestFacility(t, s, "TP"+uniqDigits(10), 13.7213, 101.2287, true)
 	addSignal(t, s, "hotspot", fac, "", "ฉะเชิงเทรา", 13.7213, 101.2287, 3*time.Hour)
 	addSignal(t, s, "report", fac, "", "ฉะเชิงเทรา", 13.7213, 101.2287, 5*time.Hour)
-	addSignal(t, s, "weight_gap", fac, "", "ฉะเชิงเทรา", 13.7213, 101.2287, 5*time.Hour)
+	addSignal(t, s, "doc_mismatch", fac, "", "ฉะเชิงเทรา", 13.7213, 101.2287, 5*time.Hour)
 
 	var raw json.RawMessage
 	if code := c.do("", "GET", "/radar/public?days=30&province=ฉะเชิงเทรา", nil, &raw); code != 200 {
 		t.Fatalf("status %d", code)
 	}
 	body := string(raw)
-	for _, leak := range []string{"โรงงานทดสอบ", fac, "TP", "reg_no", "facility", "reason", "weight_gap", "13.7213", "101.2287"} {
+	for _, leak := range []string{"โรงงานทดสอบ", fac, "TP", "reg_no", "facility", "reason", "doc_mismatch", "13.7213", "101.2287"} {
 		if strings.Contains(body, leak) {
 			t.Fatalf("public radar leaks %q: %s", leak, body)
 		}

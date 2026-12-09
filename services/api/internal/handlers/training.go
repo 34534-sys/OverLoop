@@ -78,6 +78,41 @@ type exportSignal struct {
 	SourceRef   string    `json:"source_ref"`
 }
 
+// exportHotspot is one FIRMS detection near a case's site, known before the case opened. Its place is
+// the radar cell relative to the site's own cell, never coordinates; the nearest listed facility is
+// measured here so the trainer needs no location either.
+type exportHotspot struct {
+	CellDI        int       `json:"cell_di"`
+	CellDJ        int       `json:"cell_dj"`
+	AcquiredAt    time.Time `json:"acquired_at"`
+	AvailableAt   time.Time `json:"available_at"`
+	Confidence    string    `json:"confidence"`
+	FRP           *float64  `json:"frp"`
+	Night         bool      `json:"night"`
+	DistanceM     float64   `json:"distance_m"`
+	FacilityM     *float64  `json:"facility_m"`
+	FacilityType  *string   `json:"facility_type"`
+	Facilities5km int       `json:"facilities_5km"`
+}
+
+// hotspotHistorySQL: detections within 3 km of the site (a 1 km anchor plus its ~1.4 km neighbourhood)
+// in the 90 days before the cutoff that the API had already stored by then.
+const hotspotHistorySQL = `
+	WITH site AS (
+		SELECT CASE WHEN $1 <> '' THEN (SELECT location FROM facilities WHERE id::text = $1)
+			ELSE ST_SetSRID(ST_MakePoint(split_part($2, ',', 2)::float8, split_part($2, ',', 1)::float8), 4326)::geography
+			END AS g)
+	SELECT (round(h.lat::numeric / 0.005) - round(ST_Y(site.g::geometry)::numeric / 0.005))::int,
+		(round(h.lng::numeric / 0.005) - round(ST_X(site.g::geometry)::numeric / 0.005))::int,
+		h.acquired_at, h.created_at, h.confidence, h.frp::float8, h.night, ST_Distance(h.location, site.g),
+		fac.dist, fac.type_code,
+		(SELECT count(*) FROM facilities x WHERE x.status = 'listed' AND ST_DWithin(x.location, h.location, 5000))::int
+	FROM site JOIN hotspots h ON ST_DWithin(h.location, site.g, 3000)
+	LEFT JOIN LATERAL (SELECT ST_Distance(x.location, h.location) AS dist, x.type_code FROM facilities x
+		WHERE x.status = 'listed' ORDER BY x.location <-> h.location LIMIT 1) fac ON true
+	WHERE site.g IS NOT NULL AND h.acquired_at < $3 AND h.acquired_at > $3 - interval '90 days' AND h.created_at < $3
+	ORDER BY h.acquired_at`
+
 // trainingExport streams one JSON line per consented report: labels, photo hashes, the
 // inspection outcome and the signals known before the decision. No story, place or person.
 func (s *Server) trainingExport(w http.ResponseWriter, r *http.Request) error {
@@ -172,6 +207,26 @@ func (s *Server) trainingExport(w http.ResponseWriter, r *http.Request) error {
 			}
 			srows.Close()
 		}
+		hots := []exportHotspot{}
+		if facility != "" || cell != "" {
+			hrows, err := s.DB.Query(r.Context(), hotspotHistorySQL, facility, cell, x.cutoff)
+			if err != nil {
+				return err
+			}
+			for hrows.Next() {
+				var h exportHotspot
+				if err := hrows.Scan(&h.CellDI, &h.CellDJ, &h.AcquiredAt, &h.AvailableAt, &h.Confidence, &h.FRP, &h.Night,
+					&h.DistanceM, &h.FacilityM, &h.FacilityType, &h.Facilities5km); err != nil {
+					hrows.Close()
+					return err
+				}
+				hots = append(hots, h)
+			}
+			hrows.Close()
+			if err := hrows.Err(); err != nil {
+				return err
+			}
+		}
 		photos := x.photos
 		if len(photos) == 0 {
 			photos = json.RawMessage("[]")
@@ -183,7 +238,7 @@ func (s *Server) trainingExport(w http.ResponseWriter, r *http.Request) error {
 		if err := enc.Encode(map[string]any{
 			"report_code": x.code, "site": x.site, "province": x.prov, "kind": x.kind, "created_at": x.created,
 			"training_consent": true, "photos": photos, "annotation": ann, "outcome": outcome, "case_code": x.caseCode, "case_status": x.status,
-			"score_at_open": x.score, "case_opened_at": x.cutoff, "signals": sigs, "label_version": labelVersion,
+			"score_at_open": x.score, "case_opened_at": x.cutoff, "signals": sigs, "hotspots": hots, "label_version": labelVersion,
 			"training_target": target,
 		}); err != nil {
 			return nil // client went away

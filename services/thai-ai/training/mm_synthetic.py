@@ -53,6 +53,16 @@ def write(out, sites=80, per_site=3, seed=0):
                 signals.append({"kind": "hotspot", "occurred_at": iso(t), "available_at": iso(t + timedelta(hours=3)),
                                 "strength": 1.0, "night": rng.random() < (0.6 if target else 0.2),
                                 "distance_m": float(rng.randint(100, 900)), "source_ref": f"{code}-h{h}"})
+            hotspots = []
+            if rng.random() < 0.75:
+                for h in range(rng.randint(1, 6) if target else rng.randint(1, 2)):
+                    t = created - timedelta(days=rng.randint(1, 60), hours=rng.randint(0, 23))
+                    hotspots.append({"cell_di": rng.randint(-1, 1), "cell_dj": rng.randint(-1, 1),
+                                     "acquired_at": iso(t), "available_at": iso(t + timedelta(hours=3)),
+                                     "confidence": "nominal", "frp": round(rng.uniform(0.5, 4.0), 2),
+                                     "night": rng.random() < (0.8 if target else 0.2),
+                                     "distance_m": float(rng.randint(50, 900)), "facility_m": float(rng.randint(500, 20000)),
+                                     "facility_type": rng.choice(["101", "105", "106"]), "facilities_5km": rng.randint(0, 3)})
             photos = []
             if rng.random() < 0.8:
                 for n in range(1, rng.randint(1, 3) + 1):
@@ -87,7 +97,7 @@ def write(out, sites=80, per_site=3, seed=0):
                                            "quality": "usable"},
                             "outcome": "confirmed" if target else "not_found",
                             "score_at_open": rng.randint(50, 90) if target else rng.randint(20, 70),
-                            "case_opened_at": iso(opened), "signals": signals, "label_version": "1",
+                            "case_opened_at": iso(opened), "signals": signals, "hotspots": hotspots, "label_version": "1",
                             "training_target": 1 if target else 0, "origin": "synthetic"})
     _jsonl(out / "reports.jsonl", reports)
     _jsonl(out / "text.jsonl", texts)

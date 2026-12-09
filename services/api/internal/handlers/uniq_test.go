@@ -5,7 +5,7 @@ import (
 	"math/big"
 )
 
-// uniqDigits returns n random decimal digits for test phones and member codes.
+// uniqDigits returns n random decimal digits for test phones.
 // (time.Now().UnixNano() % 1e6 repeats on macOS, whose clock ticks in microseconds.)
 func uniqDigits(n int) string {
 	out := make([]byte, n)

@@ -1,40 +1,44 @@
 import { render, screen } from "@testing-library/react";
 import { beforeEach, expect, test, vi } from "vitest";
 
-let pathname = "/staff";
+let pathname = "/desk";
 vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
 vi.mock("@/lib/auth", () => ({ useAuth: () => ({ user: null, logout: () => {} }) }));
 
 import { WorkspaceNav } from "@/components/workspace-shell";
 
 beforeEach(() => {
-  pathname = "/staff";
+  pathname = "/desk";
 });
 
-test("staff see the counter but not the admin console", () => {
-  render(<WorkspaceNav role="staff" />);
-  expect(screen.getByRole("link", { name: /เคาน์เตอร์/ })).toBeTruthy();
+test("officers see the radar desk but not the admin console", () => {
+  render(<WorkspaceNav role="officer" />);
+  expect(screen.getByRole("link", { name: /^เรดาร์$/ })).toBeTruthy();
   expect(screen.queryByRole("link", { name: /ศูนย์ควบคุม/ })).toBeNull();
 });
 
 test("admins see every workspace", () => {
   render(<WorkspaceNav role="admin" />);
-  for (const name of [/ศูนย์ควบคุม/, /เคาน์เตอร์/, /รับ-ส่งล็อต/, /คลังอะไหล่/]) expect(screen.getByRole("link", { name })).toBeTruthy();
+  for (const name of [/ศูนย์ควบคุม/, /^เรดาร์$/, /ภาพรวม/]) expect(screen.getByRole("link", { name })).toBeTruthy();
+});
+
+test("citizens get only the shared pages", () => {
+  render(<WorkspaceNav role="citizen" />);
+  const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+  expect(hrefs).toEqual(["/radar", "/report"]);
 });
 
 test("marks the link for the current page", () => {
-  pathname = "/chain";
-  render(<WorkspaceNav role="transporter" />);
-  expect(screen.getByRole("link", { name: /รับ-ส่งล็อต/ }).getAttribute("aria-current")).toBe("page");
-  expect(screen.getByRole("link", { name: /ติดตาม/ }).getAttribute("aria-current")).toBeNull();
+  pathname = "/desk/cases";
+  render(<WorkspaceNav role="officer" />);
+  expect(screen.getAllByRole("link").find((a) => a.getAttribute("href") === "/desk/cases")?.getAttribute("aria-current")).toBe("page");
+  expect(screen.getByRole("link", { name: /^เรดาร์$/ }).getAttribute("aria-current")).toBeNull();
 });
 
-test("repair shops see the parts shelf only", () => {
-  pathname = "/parts";
-  render(<WorkspaceNav role="repairer" />);
-  expect(screen.getByRole("link", { name: /คลังอะไหล่/ }).getAttribute("aria-current")).toBe("page");
-  expect(screen.queryByRole("link", { name: /เคาน์เตอร์/ })).toBeNull();
-  expect(screen.getByRole("link", { name: /บัตรของฉัน/ })).toBeTruthy();
+test("no recycling pages are left in the menu", () => {
+  render(<WorkspaceNav role="admin" />);
+  const hrefs = screen.getAllByRole("link").map((a) => a.getAttribute("href"));
+  for (const gone of ["/parts", "/tracking", "/drop-points", "/me", "/staff", "/chain", "/t"]) expect(hrefs).not.toContain(gone);
 });
 
 test("section labels are Thai, not English", () => {
@@ -51,7 +55,7 @@ test("officer desk pages get the control-room theme; other workspaces don't", as
   const { container, unmount } = render(<WorkspaceShell><p>x</p></WorkspaceShell>);
   expect(container.firstElementChild?.className).toContain("control-room");
   unmount();
-  pathname = "/staff";
+  pathname = "/admin";
   const other = render(<WorkspaceShell><p>x</p></WorkspaceShell>);
   expect(other.container.firstElementChild?.className).not.toContain("control-room");
 });

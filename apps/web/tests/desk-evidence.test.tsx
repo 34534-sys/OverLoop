@@ -27,6 +27,25 @@ describe("officer satellite evidence", () => {
   });
 });
 
+describe("officer air evidence", () => {
+  it("shows the station, the usual level, the wind and that it is not proof", () => {
+    render(<Evidence signals={[{
+      id: "a1", kind: "air_anomaly", label: "ค่าฝุ่นพุ่งตอนกลางคืน (โรงงานอยู่ต้นลม)",
+      occurred_at: "2026-12-08T15:00:00Z", strength: 0.6, night: true, distance_m: 2400,
+      reason: "PM2.5 สถานีบ้านทดสอบ พุ่งตอนกลางคืน 3.1 เท่าของปกติ (62 µg/m³) ลมพัดมาจากทิศที่ตั้งโรงงานนี้ ห่าง 2.4 กม.",
+      model: "air4thai+open-meteo",
+      air: { station_id: "36t", station_name: "บ้านทดสอบ", pm25: 62, median: 20, z: 6.2, ratio: 3.1, history_days: 30,
+             wind_from_deg: 90, wind_speed_ms: 2.5, bearing_deg: 92, location_precision: "subdistrict" },
+    }]} />);
+    expect(screen.getByText(/สถานีบ้านทดสอบ \(36t\)/)).toBeTruthy();
+    expect(screen.getByText(/ปกติช่วงเวลานี้ราว 20/)).toBeTruthy();
+    expect(screen.getByText(/ลมพัดมาจากทิศตะวันออก 90° · 2.5 ม.\/วินาที/)).toBeTruthy();
+    expect(screen.getByText(/ตำแหน่งโรงงานเป็นค่าประมาณระดับตำบล/)).toBeTruthy();
+    expect(screen.getByText(/ไม่ใช่ผลยืนยันการกระทำผิด/)).toBeTruthy();
+    expect(screen.queryByText(/ห่าง 2400 ม./)).toBeNull();
+  });
+});
+
 describe("shadow model score", () => {
   it("labels the score as an experiment that does not order the queue", () => {
     render(<ShadowScoreBox score={{

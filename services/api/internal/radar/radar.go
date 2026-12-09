@@ -99,6 +99,23 @@ type SignalView struct {
 	Reason     string             `json:"reason"`
 	Model      string             `json:"model"`
 	Satellite  *SatelliteEvidence `json:"satellite,omitempty"`
+	Air        *AirEvidence       `json:"air,omitempty"`
+}
+
+// AirEvidence is what an air_anomaly signal rests on: one Air4Thai station's night reading
+// against its own usual level at that hour, and the wind at that hour.
+type AirEvidence struct {
+	StationID         string  `json:"station_id"`
+	StationName       string  `json:"station_name"`
+	PM25              float64 `json:"pm25"`
+	Median            float64 `json:"median"`
+	Z                 float64 `json:"z"`
+	Ratio             float64 `json:"ratio"`
+	HistoryDays       int     `json:"history_days"`
+	WindFromDeg       float64 `json:"wind_from_deg"`
+	WindSpeedMS       float64 `json:"wind_speed_ms"`
+	BearingDeg        float64 `json:"bearing_deg"`
+	LocationPrecision string  `json:"location_precision"`
 }
 
 type SatelliteEvidence struct {
@@ -205,6 +222,12 @@ func loadSignals(ctx context.Context, pool *pgxpool.Pool, province, facilityID, 
 				return nil, err
 			}
 			r.view.Satellite = &satellite
+		}
+		if r.view.Kind == risk.KindAir {
+			var a AirEvidence
+			if err := json.Unmarshal(evidence, &a); err == nil && a.StationID != "" {
+				r.view.Air = &a
+			}
 		}
 		r.view.Label = risk.Label(r.view.Kind)
 		if r.facilityID != "" {
@@ -393,17 +416,27 @@ type Case struct {
 	CreatedAt   time.Time  `json:"created_at"`
 	UpdatedAt   time.Time  `json:"updated_at"`
 	InspectedAt *time.Time `json:"inspected_at"`
+	// AssignedTo is the officer (or admin) working on the case; nil = nobody yet.
+	AssignedTo   *string `json:"assigned_to"`
+	AssigneeName string  `json:"assignee_name"`
+	Lat          float64 `json:"lat"`
+	Lng          float64 `json:"lng"`
 }
 
 type CaseEvent struct {
-	Seq       int       `json:"seq"`
-	Status    string    `json:"status"`
-	Note      string    `json:"note"`
-	ActorName string    `json:"actor_name"`
-	ActorID   string    `json:"-"`
-	CreatedAt time.Time `json:"created_at"`
-	PrevHash  string    `json:"prev_hash"`
-	Hash      string    `json:"hash"`
+	Seq       int    `json:"seq"`
+	Kind      string `json:"kind"` // status, assign, field or reply
+	Status    string `json:"status"`
+	Note      string `json:"note"`
+	ActorName string `json:"actor_name"`
+	ActorID   string `json:"-"`
+	// Payload is the event's canonical JSON as hashed ("" for plain status steps).
+	Payload string `json:"payload"`
+	// AssigneeName is filled for assign events so the history can say who.
+	AssigneeName string    `json:"assignee_name,omitempty"`
+	CreatedAt    time.Time `json:"created_at"`
+	PrevHash     string    `json:"prev_hash"`
+	Hash         string    `json:"hash"`
 }
 
 // ShadowScore is the latest offline multimodal score for a case. It is shown to officers as an
@@ -422,13 +455,26 @@ type CaseDetail struct {
 	ChainValid  bool          `json:"chain_valid"`
 	Target      *TargetDetail `json:"target"`
 	ShadowScore *ShadowScore  `json:"shadow_score,omitempty"`
+	Reports     []CaseReport  `json:"reports"`
 }
 
-const caseCols = `id, code, target_key, province, status, score_at_open, created_at, updated_at, inspected_at`
+// CaseReport is a citizen report on the case's target, with the SHA-256 of each stored photo so the
+// printed evidence sheet can be matched to the files later. No reporter data.
+type CaseReport struct {
+	Code        string    `json:"code"`
+	Kind        string    `json:"kind"`
+	CreatedAt   time.Time `json:"created_at"`
+	PhotoHashes []string  `json:"photo_hashes"`
+}
+
+const caseCols = `id, code, target_key, province, status, score_at_open, created_at, updated_at, inspected_at,
+	assigned_to, coalesce((SELECT au.display_name FROM users au WHERE au.id = assigned_to), ''),
+	ST_Y(location::geometry), ST_X(location::geometry)`
 
 func scanCase(row pgx.Row) (Case, error) {
 	var c Case
-	err := row.Scan(&c.ID, &c.Code, &c.TargetKey, &c.Province, &c.Status, &c.ScoreAtOpen, &c.CreatedAt, &c.UpdatedAt, &c.InspectedAt)
+	err := row.Scan(&c.ID, &c.Code, &c.TargetKey, &c.Province, &c.Status, &c.ScoreAtOpen, &c.CreatedAt, &c.UpdatedAt, &c.InspectedAt,
+		&c.AssignedTo, &c.AssigneeName, &c.Lat, &c.Lng)
 	return c, err
 }
 
@@ -449,8 +495,9 @@ func casesFor(ctx context.Context, pool *pgxpool.Pool, key string) ([]Case, erro
 	return out, rows.Err()
 }
 
-// ListCases lists cases in a province ("" = all), optionally by status.
-func ListCases(ctx context.Context, pool *pgxpool.Pool, province, status string) ([]Case, error) {
+// ListCases lists cases in a province ("" = all), optionally by status and by assignee:
+// assigned "me" (with userID), "none" (nobody yet) or "" (any).
+func ListCases(ctx context.Context, pool *pgxpool.Pool, province, status, assigned, userID string) ([]Case, error) {
 	q, args := `SELECT `+caseCols+` FROM cases WHERE true`, []any{}
 	if province != "" {
 		args = append(args, province)
@@ -459,6 +506,13 @@ func ListCases(ctx context.Context, pool *pgxpool.Pool, province, status string)
 	if status != "" {
 		args = append(args, status)
 		q += fmt.Sprintf(` AND status=$%d`, len(args))
+	}
+	switch assigned {
+	case "me":
+		args = append(args, userID)
+		q += fmt.Sprintf(` AND assigned_to=$%d`, len(args))
+	case "none":
+		q += ` AND assigned_to IS NULL`
 	}
 	rows, err := pool.Query(ctx, q+` ORDER BY updated_at DESC LIMIT 200`, args...)
 	if err != nil {
@@ -482,6 +536,18 @@ const genesis = "000000000000000000000000000000000000000000000000000000000000000
 func EventHash(prev, code string, seq int, status, note, actorID string, at time.Time) string {
 	h := sha256.Sum256([]byte(strings.Join([]string{prev, code, strconv.Itoa(seq), status, note, actorID,
 		at.UTC().Format(time.RFC3339Nano)}, "|")))
+	return hex.EncodeToString(h[:])
+}
+
+// EventHashKind also covers the event kind and its payload (assignee, field findings and photo
+// SHA-256s, reply text). A plain status step with no payload hashes exactly as EventHash, so
+// histories written before payloads existed still verify.
+func EventHashKind(prev, code string, seq int, status, note, actorID string, at time.Time, kind, payload string) string {
+	if (kind == "" || kind == "status") && payload == "" {
+		return EventHash(prev, code, seq, status, note, actorID, at)
+	}
+	h := sha256.Sum256([]byte(strings.Join([]string{prev, code, strconv.Itoa(seq), status, note, actorID,
+		at.UTC().Format(time.RFC3339Nano), kind, payload}, "|")))
 	return hex.EncodeToString(h[:])
 }
 
@@ -577,7 +643,8 @@ func AddEvent(ctx context.Context, pool *pgxpool.Pool, code, province, actorID, 
 		return Case{}, err
 	}
 	c, err := scanCase(tx.QueryRow(ctx, `UPDATE cases SET status=$2, last_hash=$3, updated_at=$4,
-			inspected_at = CASE WHEN $2 IN ('found','not_found') THEN $4 ELSE inspected_at END
+			inspected_at = CASE WHEN $2 IN ('found','not_found') THEN $4 ELSE inspected_at END,
+			closed_at = CASE WHEN $2 = 'closed' THEN $4 ELSE closed_at END
 		WHERE id=$1 RETURNING `+caseCols, id, status, hash, now))
 	if err != nil {
 		return Case{}, err
@@ -594,7 +661,8 @@ func GetCase(ctx context.Context, pool *pgxpool.Pool, code, province string) (*C
 	if err != nil {
 		return nil, err
 	}
-	rows, err := pool.Query(ctx, `SELECT e.seq, e.status, e.note, u.display_name, e.actor_id, e.created_at, e.prev_hash, e.hash
+	rows, err := pool.Query(ctx, `SELECT e.seq, e.kind, e.status, e.note, u.display_name, e.actor_id, e.payload, e.created_at,
+			e.prev_hash, e.hash
 		FROM case_events e JOIN users u ON u.id = e.actor_id WHERE e.case_id=$1 ORDER BY e.seq`, c.ID)
 	if err != nil {
 		return nil, err
@@ -604,16 +672,19 @@ func GetCase(ctx context.Context, pool *pgxpool.Pool, code, province string) (*C
 	prev := genesis
 	for rows.Next() {
 		var e CaseEvent
-		if err := rows.Scan(&e.Seq, &e.Status, &e.Note, &e.ActorName, &e.ActorID, &e.CreatedAt, &e.PrevHash, &e.Hash); err != nil {
+		if err := rows.Scan(&e.Seq, &e.Kind, &e.Status, &e.Note, &e.ActorName, &e.ActorID, &e.Payload, &e.CreatedAt, &e.PrevHash, &e.Hash); err != nil {
 			return nil, err
 		}
-		if e.PrevHash != prev || EventHash(prev, c.Code, e.Seq, e.Status, e.Note, e.ActorID, e.CreatedAt) != e.Hash {
+		if e.PrevHash != prev || EventHashKind(prev, c.Code, e.Seq, e.Status, e.Note, e.ActorID, e.CreatedAt, e.Kind, e.Payload) != e.Hash {
 			d.ChainValid = false
 		}
 		prev = e.Hash
 		d.Events = append(d.Events, e)
 	}
 	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	if err := nameAssignees(ctx, pool, d.Events); err != nil {
 		return nil, err
 	}
 	var sc ShadowScore
@@ -626,10 +697,39 @@ func GetCase(ctx context.Context, pool *pgxpool.Pool, code, province string) (*C
 	case !errors.Is(err, pgx.ErrNoRows):
 		return nil, err
 	}
+	d.Reports, err = caseReports(ctx, pool, c.TargetKey)
+	if err != nil {
+		return nil, err
+	}
 	if t, err := Detail(ctx, pool, c.TargetKey, ""); err == nil {
 		d.Target = t
 	} else if !errors.Is(err, ErrNotFound) {
 		return nil, err
 	}
 	return d, nil
+}
+
+func caseReports(ctx context.Context, pool *pgxpool.Pool, key string) ([]CaseReport, error) {
+	facilityID, cell, err := ParseKey(key)
+	if err != nil {
+		return []CaseReport{}, nil
+	}
+	rows, err := pool.Query(ctx, `SELECT r.code, r.kind, r.created_at,
+			ARRAY(SELECT p.sha256 FROM report_photos p WHERE p.report_id = r.id ORDER BY p.n)
+		FROM signals s JOIN reports r ON s.source_ref = r.id::text
+		WHERE s.kind = 'report' AND (s.facility_id::text = $1 OR s.cell_key = $2)
+		ORDER BY r.created_at DESC LIMIT 50`, facilityID, cell)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []CaseReport{}
+	for rows.Next() {
+		var cr CaseReport
+		if err := rows.Scan(&cr.Code, &cr.Kind, &cr.CreatedAt, &cr.PhotoHashes); err != nil {
+			return nil, err
+		}
+		out = append(out, cr)
+	}
+	return out, rows.Err()
 }

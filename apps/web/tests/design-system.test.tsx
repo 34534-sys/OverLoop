@@ -4,6 +4,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { th } from "@/lib/i18n/th";
 
 const root = join(__dirname, "..");
 const css = readFileSync(join(root, "app/globals.css"), "utf8");
@@ -65,12 +66,18 @@ describe("kickers are short Thai labels", () => {
 
   test("every kicker is written in Thai", () => {
     const thai = /[฀-๿]/;
-    const kickers = files.flatMap(({ p, text }) => [
-      ...[...text.matchAll(/kicker="([^"]*)"/g)].map((m) => [p, m[1]]),
-      ...[...text.matchAll(/className="kicker">([^<{]*)</g)].map((m) => [p, m[1]]),
-    ]);
-    expect(kickers.length).toBeGreaterThan(5);
+    // Kicker texts live in the Thai dictionary under keys named "kicker"; pages pass them via t().
+    const kickers: [string, string][] = [];
+    const walk = (node: unknown, path: string) => {
+      if (node && typeof node === "object") for (const [k, v] of Object.entries(node)) {
+        if (k === "kicker" && typeof v === "string") kickers.push([`${path}.${k}`, v]);
+        else walk(v, `${path}.${k}`);
+      }
+    };
+    walk(th, "th");
+    expect(kickers.length).toBeGreaterThanOrEqual(5);
     expect(kickers.filter(([, k]) => !thai.test(k))).toEqual([]);
+    expect(files.filter(({ text }) => /kicker="/.test(text)).map(({ p }) => p)).toEqual([]);
   });
 });
 

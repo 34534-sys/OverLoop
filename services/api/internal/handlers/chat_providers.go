@@ -173,9 +173,9 @@ var (
 const maxAnswerRunes = 1200
 
 // filterAnswer removes phone numbers and outside links the model may have invented, and caps the length.
-// Contact details must come from the live drop-point registry, never from the model.
+// Contact details must never come from the model.
 func filterAnswer(a string) string {
-	a = phoneRe.ReplaceAllString(a, "(ดูเบอร์ติดต่อที่หน้าจุดรับ)")
+	a = phoneRe.ReplaceAllString(a, "(ไม่แสดงเบอร์โทร)")
 	a = externalURLRe.ReplaceAllString(a, "")
 	a = strings.TrimSpace(a)
 	if r := []rune(a); len(r) > maxAnswerRunes {

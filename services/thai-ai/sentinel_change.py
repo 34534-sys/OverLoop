@@ -77,6 +77,43 @@ def change(before, after, lat, lng):
     return float(np.median(dnbr)), coverage
 
 
+INDEX_BANDS = ("nir08", "swir22", "swir16", "red", "blue", "scl")
+WINDOW_DEG = 0.0045  # half-width: about a 1 x 1 km window around the site
+
+
+def indices_from_bands(before, after, min_coverage=0.7):
+    """Median dNBR, dBSI (after - before) and dNDVI (after - before) over pixels clear in both
+    scenes by SCL. Positive dNBR = burn/vegetation loss; positive dBSI = more bare soil."""
+    import numpy as np
+
+    def ratio(a, b):
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return (a - b) / (a + b)
+
+    b = {k: np.asarray(v, dtype=float) for k, v in before.items()}
+    a = {k: np.asarray(v, dtype=float) for k, v in after.items()}
+    valid = np.isin(b["scl"], list(VALID_SCL)) & np.isin(a["scl"], list(VALID_SCL))
+    for x in (a, b):
+        for k in ("nir08", "swir22", "swir16", "red", "blue"):
+            valid &= x[k] > 0
+    coverage = float(valid.mean())
+    if coverage < min_coverage:
+        raise ValueError(f"Cloud-free overlap too small ({coverage:.1%})")
+    nbr = lambda x: ratio(x["nir08"], x["swir22"])
+    bsi = lambda x: ratio(x["swir16"] + x["red"], x["nir08"] + x["blue"])
+    ndvi = lambda x: ratio(x["nir08"], x["red"])
+    return {"dnbr": float(np.median((nbr(b) - nbr(a))[valid])),
+            "dbsi": float(np.median((bsi(a) - bsi(b))[valid])),
+            "dndvi": float(np.median((ndvi(a) - ndvi(b))[valid])),
+            "coverage": coverage}
+
+
+def change_indices(before, after, lat, lng, radius_deg=WINDOW_DEG, size=50):
+    """Read the 1 x 1 km window from both scenes (20 m, so 50 x 50 px) and compute the indices."""
+    read = lambda s: {k: read_band(s, k, lat, lng, radius_deg=radius_deg, size=size) for k in INDEX_BANDS}
+    return indices_from_bands(read(before), read(after))
+
+
 def candidate(before, after, lat, lng, delta, coverage):
     import math
 
